@@ -1,12 +1,15 @@
 import Link from "next/link";
 import Field from "@/components/ui/Field";
+import Logo from "@/components/ui/Logo";
 import { registerAction } from "./actions";
 
 const errors: Record<string, string> = {
   name: "Please enter your full name.",
   phone: "Enter a valid phone number, for example 0712 345 678.",
+  email: "That email address does not look right.",
   password: "Your password must have at least 8 characters.",
   agree: "Please agree to the terms to continue.",
+  taken: "This phone number already has an account. Please log in.",
 };
 
 export default async function RegisterPage({
@@ -21,7 +24,7 @@ export default async function RegisterPage({
         <Link href="/" className="flex h-11 items-center font-bold">
           &lsaquo; Back
         </Link>
-        <span className="font-serif text-xl font-bold">RADHUB</span>
+        <Logo />
       </header>
 
       <div className="mt-6">
@@ -74,7 +77,7 @@ export default async function RegisterPage({
 
         <button
           type="submit"
-          className="h-14 rounded-xl bg-[var(--brand)] text-lg font-bold text-white"
+          className="h-14 rounded-xl bg-[var(--accent)] text-lg font-bold text-[var(--brand)]"
         >
           Create account
         </button>

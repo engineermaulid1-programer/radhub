@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getProfile, saveProfile } from "@/server/session";
+import { db } from "@/server/db";
+import { getProfile } from "@/server/session";
 
 const levels = ["Certificate", "Diploma", "Degree"];
 const years = ["Year 1", "Year 2", "Year 3", "Year 4"];
@@ -21,6 +22,11 @@ export async function setupAction(formData: FormData) {
   if (!levels.includes(level)) redirect("/setup?error=level");
   if (!years.includes(year)) redirect("/setup?error=year");
 
-  await saveProfile({ ...profile, institution, level, year });
+  const sql = db();
+  await sql`
+    UPDATE users
+    SET institution = ${institution}, level = ${level}, year = ${year}
+    WHERE id = ${profile.id}
+  `;
   redirect("/home");
 }
