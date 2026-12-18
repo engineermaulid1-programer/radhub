@@ -41,12 +41,10 @@ export default async function HomePage() {
   return (
     <AppShell active="home" fullName={profile.fullName}>
       {/* Salamu */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm">Welcome to RADHUB</p>
-          <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
-        </div>
-        <p className="rounded-full bg-white px-4 py-2 text-sm font-bold shadow-[0_1px_2px_rgb(11_79_108/0.12)]">
+      <div>
+        <p className="text-sm">Welcome to RADHUB</p>
+        <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
+        <p className="mt-1.5 text-sm leading-snug lg:text-base">
           {profile.institution ?? "Radiography student"}
         </p>
       </div>
