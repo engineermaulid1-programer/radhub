@@ -29,14 +29,6 @@ export const features: Feature[] = [
     comingSoon: true,
   },
   {
-    slug: "assistant",
-    name: "AI assistant",
-    description: "Ask a question, get a clear answer",
-    href: "/soon?name=assistant",
-    icon: "spark",
-    comingSoon: true,
-  },
-  {
     slug: "equipment",
     name: "Equipment",
     description: "Learn the machines, shop study tools",
@@ -50,14 +42,6 @@ export const features: Feature[] = [
     description: "Internships, jobs and workshops",
     href: "/soon?name=opportunities",
     icon: "briefcase",
-    comingSoon: true,
-  },
-  {
-    slug: "premium",
-    name: "Premium",
-    description: "Extra materials for members",
-    href: "/soon?name=premium",
-    icon: "star",
     comingSoon: true,
   },
 ];

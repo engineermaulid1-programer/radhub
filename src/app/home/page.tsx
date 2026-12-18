@@ -18,8 +18,8 @@ const comingNext = [
     text: "National and college papers, sorted by subject and year.",
   },
   {
-    title: "Premium and AI assistant",
-    text: "Extra materials, and answers when you are stuck.",
+    title: "Equipment and opportunities",
+    text: "Learn the machines, and find internships and jobs.",
   },
 ];
 
@@ -120,33 +120,33 @@ export default async function HomePage() {
         </Link>
       )}
 
-      {/* Huduma */}
+      {/* Huduma: nne sambamba, mstari mmoja */}
       <section className="mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="text-xl font-bold lg:text-2xl">Services</h2>
           <p className="text-sm">{features.length} services</p>
         </div>
-        <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5">
+        <ul className="mt-4 grid grid-cols-4 gap-2 lg:gap-5">
           {features.map((feature) => (
             <li key={feature.slug}>
               <Link
                 href={feature.href}
-                className={`${card} flex h-full flex-col p-4 transition-transform hover:-translate-y-0.5 lg:p-5`}
+                className={`${card} flex h-full flex-col items-center px-1 py-3 text-center transition-transform hover:-translate-y-0.5 lg:items-stretch lg:p-5 lg:text-left`}
               >
                 <span className="flex items-start justify-between">
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand)] text-white">
                     <Icon name={feature.icon} size={24} />
                   </span>
                   {feature.comingSoon ? (
-                    <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold">
+                    <span className="hidden rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold lg:inline">
                       Soon
                     </span>
                   ) : null}
                 </span>
-                <strong className="mt-4 text-base lg:text-lg">
+                <strong className="mt-2 text-[11px] leading-tight lg:mt-4 lg:text-lg">
                   {feature.name}
                 </strong>
-                <span className="mt-1 text-sm leading-snug">
+                <span className="mt-1 hidden text-sm leading-snug lg:block">
                   {feature.description}
                 </span>
               </Link>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Icon, { type IconName } from "@/components/ui/Icon";
+import Logo from "@/components/ui/Logo";
 
 export type Tab =
   | "home"
@@ -47,8 +48,8 @@ export default function AppShell({ active, fullName, children }: AppShellProps) 
       {/* Kompyuta: menyu ya kushoto */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-4 py-6 text-white lg:flex">
         <Link href="/home" className="px-3">
-          <span className="font-serif text-2xl font-bold">RADHUB</span>
-          <span className="mt-0.5 block text-xs text-white/70">
+          <Logo large />
+          <span className="mt-2 block text-xs text-white/70">
             Radiography, in one place
           </span>
         </Link>
@@ -84,8 +85,8 @@ export default function AppShell({ active, fullName, children }: AppShellProps) 
 
       {/* Simu: kichwa cha juu */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between bg-[var(--brand)] px-5 text-white lg:hidden">
-        <Link href="/home" className="font-serif text-xl font-bold">
-          RADHUB
+        <Link href="/home" aria-label="RADHUB home">
+          <Logo />
         </Link>
         <Link
           href="/soon?name=profile"
