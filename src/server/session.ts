@@ -33,3 +33,9 @@ export async function saveProfile(profile: Profile) {
     maxAge: 60 * 60 * 24 * 30,
   });
 }
+
+// Mtoe mwanafunzi (Log out): futa taarifa zake kwenye browser hii.
+export async function clearProfile() {
+  const store = await cookies();
+  store.delete(COOKIE);
+}

@@ -29,7 +29,7 @@ const tabs: { id: Tab; label: string; href: string; icon: IconName }[] = [
     href: "/soon?name=equipment",
     icon: "scan",
   },
-  { id: "profile", label: "Profile", href: "/soon?name=profile", icon: "user" },
+  { id: "profile", label: "Profile", href: "/profile", icon: "user" },
 ];
 
 type AppShellProps = {
@@ -89,7 +89,7 @@ export default function AppShell({ active, fullName, children }: AppShellProps) 
           <Logo />
         </Link>
         <Link
-          href="/soon?name=profile"
+          href="/profile"
           aria-label="My profile"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] font-serif font-bold text-[var(--brand)]"
         >
