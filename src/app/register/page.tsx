@@ -1,12 +1,25 @@
 import Link from "next/link";
 import Field from "@/components/ui/Field";
+import { registerAction } from "./actions";
 
-export default function RegisterPage() {
+const errors: Record<string, string> = {
+  name: "Please enter your full name.",
+  phone: "Enter a valid phone number, for example 0712 345 678.",
+  password: "Your password must have at least 8 characters.",
+  agree: "Please agree to the terms to continue.",
+};
+
+export default async function RegisterPage({
+  searchParams,
+}: PageProps<"/register">) {
+  const { error } = await searchParams;
+  const message = typeof error === "string" ? errors[error] : undefined;
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-8 pt-5">
       <header className="flex items-center justify-between">
         <Link href="/" className="flex h-11 items-center font-bold">
-          ‹ Back
+          &lsaquo; Back
         </Link>
         <span className="font-serif text-xl font-bold">RADHUB</span>
       </header>
@@ -16,7 +29,16 @@ export default function RegisterPage() {
         <p className="mt-1.5">It takes less than a minute.</p>
       </div>
 
-      <form className="mt-6 flex flex-col gap-4">
+      {message ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold"
+        >
+          {message}
+        </p>
+      ) : null}
+
+      <form action={registerAction} className="mt-6 flex flex-col gap-4">
         <Field
           label="Full name"
           name="fullName"
@@ -51,7 +73,7 @@ export default function RegisterPage() {
         </label>
 
         <button
-          type="button"
+          type="submit"
           className="h-14 rounded-xl bg-[var(--brand)] text-lg font-bold text-white"
         >
           Create account
