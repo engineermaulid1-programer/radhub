@@ -1,15 +1,14 @@
 import Link from "next/link";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
+import { getProfile } from "@/server/session";
 
 export type Tab =
-  | "home"
-  | "academics"
-  | "opportunities"
-  | "equipment"
-  | "profile";
+  "home" | "academics" | "opportunities" | "equipment" | "profile" | "admin";
 
-const tabs: { id: Tab; label: string; href: string; icon: IconName }[] = [
+type NavItem = { id: Tab; label: string; href: string; icon: IconName };
+
+const tabs: NavItem[] = [
   { id: "home", label: "Home", href: "/home", icon: "home" },
   {
     id: "academics",
@@ -32,16 +31,48 @@ const tabs: { id: Tab; label: string; href: string; icon: IconName }[] = [
   { id: "profile", label: "Profile", href: "/profile", icon: "user" },
 ];
 
+const adminItem: NavItem = {
+  id: "admin",
+  label: "Admin dashboard",
+  href: "/admin",
+  icon: "paper",
+};
+
 type AppShellProps = {
   active?: Tab;
-  fullName: string;
+  fullName?: string;
   children: React.ReactNode;
 };
 
 // Fremu ya app nzima. Simu: kichwa juu, tabs chini.
 // Kompyuta: menyu upande wa kushoto.
-export default function AppShell({ active, fullName, children }: AppShellProps) {
-  const initial = fullName.charAt(0).toUpperCase();
+// Inamsoma aliyeingia yenyewe, ili ijue kama ni admin na ana plan gani.
+export default async function AppShell({
+  active,
+  fullName,
+  children,
+}: AppShellProps) {
+  const profile = await getProfile();
+  const name = profile?.fullName ?? fullName ?? "";
+  const initial = name.charAt(0).toUpperCase();
+  const isAdmin = profile?.role === "ADMIN";
+  const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
+
+  const navLink = (tab: NavItem) => (
+    <Link
+      key={tab.id}
+      href={tab.href}
+      aria-current={tab.id === active ? "page" : undefined}
+      className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${
+        tab.id === active
+          ? "bg-[var(--accent)] text-[var(--brand)]"
+          : "text-white/85 hover:bg-white/10"
+      }`}
+    >
+      <Icon name={tab.icon} />
+      {tab.label}
+    </Link>
+  );
 
   return (
     <div className="min-h-dvh bg-[var(--soft)] lg:pl-64">
@@ -54,33 +85,29 @@ export default function AppShell({ active, fullName, children }: AppShellProps) 
           </span>
         </Link>
 
-        <nav className="mt-8 flex flex-col gap-1">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.id}
-              href={tab.href}
-              aria-current={tab.id === active ? "page" : undefined}
-              className={`flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${
-                tab.id === active
-                  ? "bg-[var(--accent)] text-[var(--brand)]"
-                  : "text-white/85 hover:bg-white/10"
-              }`}
-            >
-              <Icon name={tab.icon} />
-              {tab.label}
-            </Link>
-          ))}
-        </nav>
+        <nav className="mt-8 flex flex-col gap-1">{tabs.map(navLink)}</nav>
 
-        <div className="mt-auto flex items-center gap-3 rounded-xl bg-white/10 p-3">
+        {isAdmin ? (
+          <nav className="mt-6 flex flex-col gap-1 border-t border-white/20 pt-4">
+            <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-white/60">
+              Management
+            </p>
+            {navLink(adminItem)}
+          </nav>
+        ) : null}
+
+        <Link
+          href="/profile"
+          className="mt-auto flex items-center gap-3 rounded-xl bg-white/10 p-3 hover:bg-white/15"
+        >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-serif text-lg font-bold text-[var(--brand)]">
             {initial}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold">{fullName}</span>
-            <span className="block text-xs text-white/70">Free plan</span>
+            <span className="block truncate text-sm font-bold">{name}</span>
+            <span className="block text-xs text-white/70">{badge}</span>
           </span>
-        </div>
+        </Link>
       </aside>
 
       {/* Simu: kichwa cha juu */}
@@ -88,13 +115,23 @@ export default function AppShell({ active, fullName, children }: AppShellProps) 
         <Link href="/home" aria-label="RADHUB home">
           <Logo />
         </Link>
-        <Link
-          href="/profile"
-          aria-label="My profile"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] font-serif font-bold text-[var(--brand)]"
-        >
-          {initial}
-        </Link>
+        <span className="flex items-center gap-3">
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="flex h-9 items-center rounded-full border border-white/40 px-3 text-xs font-bold"
+            >
+              Admin
+            </Link>
+          ) : null}
+          <Link
+            href="/profile"
+            aria-label="My profile"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] font-serif font-bold text-[var(--brand)]"
+          >
+            {initial}
+          </Link>
+        </span>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-28 pt-6 md:px-8 lg:pb-12 lg:pt-10">

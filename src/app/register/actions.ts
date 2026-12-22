@@ -2,38 +2,84 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
-import { hashPassword, normalizePhone, startSession } from "@/server/session";
+import {
+  hashPassword,
+  normalizeEmail,
+  normalizePhone,
+  startSession,
+} from "@/server/session";
 
-export async function registerAction(formData: FormData) {
+export type RegisterState = {
+  errors: {
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    password?: string;
+    agree?: string;
+  };
+  values: { fullName: string; email: string; phone: string };
+};
+
+export async function registerAction(
+  _previous: RegisterState,
+  formData: FormData,
+): Promise<RegisterState> {
   const fullName = String(formData.get("fullName") ?? "").trim();
-  const phone = normalizePhone(String(formData.get("phone") ?? ""));
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const emailInput = String(formData.get("email") ?? "").trim();
+  const phoneInput = String(formData.get("phone") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  const agree = formData.get("agree");
+
+  // Tunarudisha alichoandika (isipokuwa password), ili asiandike upya.
+  const values = { fullName, email: emailInput, phone: phoneInput };
+  const errors: RegisterState["errors"] = {};
+
+  const email = normalizeEmail(emailInput);
+  const phone = normalizePhone(phoneInput);
 
   if (fullName.length < 3 || fullName.length > 80) {
-    redirect("/register?error=name");
+    errors.fullName = "Enter your full name.";
   }
-  if (!phone) redirect("/register?error=phone");
-  if (email && (email.length > 120 || !/^\S+@\S+\.\S+$/.test(email))) {
-    redirect("/register?error=email");
+  if (!email) {
+    errors.email = "Enter a valid email, for example name@gmail.com.";
+  }
+  if (!phone) {
+    errors.phone = "Enter a valid phone number, for example 0712 345 678.";
   }
   if (password.length < 8 || password.length > 200) {
-    redirect("/register?error=password");
+    errors.password = "Your password must have at least 8 characters.";
   }
-  if (!agree) redirect("/register?error=agree");
+  if (!formData.get("agree")) {
+    errors.agree = "Please agree to the terms to continue.";
+  }
+  if (!email || !phone || Object.keys(errors).length > 0) {
+    return { errors, values };
+  }
 
   const passwordHash = await hashPassword(password);
 
-  // Simu moja ni account moja. Kama simu tayari ipo, hakuna mstari unaorudi.
+  // Email moja ni account moja, na simu moja ni account moja.
+  // Database yenyewe ndiyo inayokataa nakala; hakuna mstari unaorudi.
   const sql = db();
   const rows = await sql`
-    INSERT INTO users (full_name, phone, email, password_hash)
-    VALUES (${fullName}, ${phone}, ${email || null}, ${passwordHash})
-    ON CONFLICT (phone) DO NOTHING
+    INSERT INTO users (full_name, email, phone, password_hash)
+    VALUES (${fullName}, ${email}, ${phone}, ${passwordHash})
+    ON CONFLICT DO NOTHING
     RETURNING id
   `;
-  if (rows.length === 0) redirect("/register?error=taken");
+
+  if (rows.length === 0) {
+    const taken = await sql`
+      SELECT email, phone FROM users
+      WHERE email = ${email} OR phone = ${phone}
+    `;
+    if (taken.some((row) => row.email === email)) {
+      errors.email = "This email already has an account. Log in instead.";
+    }
+    if (taken.some((row) => row.phone === phone)) {
+      errors.phone = "This phone number is already used by another account.";
+    }
+    return { errors, values };
+  }
 
   await startSession(rows[0].id);
   redirect("/setup");
