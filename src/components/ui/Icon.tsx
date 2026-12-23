@@ -11,6 +11,10 @@ const paths = {
   star: "M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z",
   arrow: "M5 12h14M13 6l6 6-6 6",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  lock: "M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6zM12 15v2",
+  download: "M12 4v10M8 11l4 4 4-4M5 19h14",
+  library: "M5 4h4v16H5zM11 4h4v16h-4zM16.6 6l3.4.8-3 14.6-3.4-.8z",
+  trash: "M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13",
 };
 
 export type IconName = keyof typeof paths;

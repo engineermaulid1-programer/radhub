@@ -13,7 +13,7 @@ const tabs: NavItem[] = [
   {
     id: "academics",
     label: "Academics",
-    href: "/soon?name=academics",
+    href: "/academics",
     icon: "book",
   },
   {
@@ -31,12 +31,10 @@ const tabs: NavItem[] = [
   { id: "profile", label: "Profile", href: "/profile", icon: "user" },
 ];
 
-const adminItem: NavItem = {
-  id: "admin",
-  label: "Admin dashboard",
-  href: "/admin",
-  icon: "paper",
-};
+const adminItems: NavItem[] = [
+  { id: "admin", label: "Admin dashboard", href: "/admin", icon: "paper" },
+  { id: "admin", label: "Academics content", href: "/admin/academics", icon: "book" },
+];
 
 type AppShellProps = {
   active?: Tab;
@@ -92,7 +90,16 @@ export default async function AppShell({
             <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-white/60">
               Management
             </p>
-            {navLink(adminItem)}
+            {adminItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-white/85 hover:bg-white/10"
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </Link>
+            ))}
           </nav>
         ) : null}
 
