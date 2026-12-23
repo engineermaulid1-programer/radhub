@@ -15,17 +15,26 @@ const sections: { slug: string; db: string; label: string; icon: IconName; blurb
   { slug: "books", db: "book", label: "Books", icon: "library", blurb: "Reference books and guides" },
 ];
 
+type SubjectRow = {
+  id: string;
+  name: string;
+  notes: number;
+  papers: number;
+  books: number;
+};
+
 export default async function AcademicsPage() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
   const studyDone = Boolean(profile.level && profile.year);
 
-  // Idadi ya maudhui ya kila sehemu, kwa level na year ya mwanafunzi.
   let counts: Record<string, number> = {};
+  let subjects: SubjectRow[] = [];
   if (studyDone) {
     const sql = db();
-    const rows = await sql`
+    // Idadi ya maudhui ya kila sehemu.
+    const kindRows = await sql`
       SELECT m.kind, count(*)::int AS total
       FROM materials m
       JOIN subjects s ON s.id = m.subject_id
@@ -33,8 +42,24 @@ export default async function AcademicsPage() {
         AND (s.year = ${profile.year} OR s.year IS NULL)
       GROUP BY m.kind
     `;
-    counts = Object.fromEntries(rows.map((r) => [r.kind, r.total]));
+    counts = Object.fromEntries(kindRows.map((r) => [r.kind, r.total]));
+
+    // Masomo ya mwanafunzi na hesabu ya kila aina.
+    subjects = (await sql`
+      SELECT s.id, s.name,
+        count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
+        count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
+        count(*) FILTER (WHERE m.kind = 'book')::int AS books
+      FROM subjects s
+      LEFT JOIN materials m ON m.subject_id = s.id
+      WHERE s.level = ${profile.level}
+        AND (s.year = ${profile.year} OR s.year IS NULL)
+      GROUP BY s.id, s.name
+      ORDER BY s.position, s.name
+    `) as SubjectRow[];
   }
+
+  const total = (slug: string) => counts[slug] ?? 0;
 
   return (
     <AppShell active="academics" fullName={profile.fullName}>
@@ -60,29 +85,68 @@ export default async function AcademicsPage() {
         </Link>
       )}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {sections.map((section) => {
-          const total = counts[section.db] ?? 0;
-          return (
-            <Link
-              key={section.slug}
-              href={studyDone ? `/academics/${section.slug}` : "/setup"}
-              className={`${card} flex flex-col gap-3 p-5 hover:shadow-[0_2px_4px_rgb(11_79_108/0.1),0_12px_28px_rgb(11_79_108/0.1)]`}
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--brand)]">
-                <Icon name={section.icon} size={24} />
+      {/* Sehemu tatu */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        {sections.map((section) => (
+          <Link
+            key={section.slug}
+            href={studyDone ? `/academics/${section.slug}` : "/setup"}
+            className={`${card} flex items-center gap-4 p-4 hover:shadow-[0_2px_4px_rgb(11_79_108/0.1),0_12px_28px_rgb(11_79_108/0.1)] sm:flex-col sm:items-start sm:gap-3 sm:p-5`}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--brand)]">
+              <Icon name={section.icon} size={24} />
+            </span>
+            <span className="min-w-0">
+              <strong className="block text-lg">{section.label}</strong>
+              <span className="hidden text-sm sm:block">{section.blurb}</span>
+              <span className="text-sm font-bold text-[var(--brand)]">
+                {studyDone ? `${total(section.db)} available` : "Set up profile"}
               </span>
-              <span>
-                <strong className="block text-lg">{section.label}</strong>
-                <span className="text-sm">{section.blurb}</span>
-              </span>
-              <span className="mt-1 text-sm font-bold text-[var(--brand)]">
-                {studyDone ? `${total} available` : "Set up your profile"}
-              </span>
-            </Link>
-          );
-        })}
+            </span>
+          </Link>
+        ))}
       </div>
+
+      {/* Masomo yako */}
+      {studyDone ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-bold">Your subjects</h2>
+          {subjects.length === 0 ? (
+            <p className={`${card} mt-3 p-6 text-center`}>
+              No subjects yet for {profile.level}, {profile.year}. New materials
+              are added here as they become available.
+            </p>
+          ) : (
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {subjects.map((subject) => {
+                const plural = (n: number, word: string) =>
+                  `${n} ${word}${n === 1 ? "" : "s"}`;
+                const parts = [
+                  subject.notes ? plural(subject.notes, "note") : null,
+                  subject.papers ? plural(subject.papers, "past paper") : null,
+                  subject.books ? plural(subject.books, "book") : null,
+                ].filter(Boolean);
+                return (
+                  <li
+                    key={subject.id}
+                    className={`${card} flex items-center gap-4 p-4`}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                      <Icon name="book" size={20} />
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block truncate">{subject.name}</strong>
+                      <span className="text-sm">
+                        {parts.length ? parts.join(" · ") : "Nothing added yet"}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </AppShell>
   );
 }
