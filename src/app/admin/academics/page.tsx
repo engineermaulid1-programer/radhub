@@ -228,7 +228,7 @@ export default async function AdminAcademicsPage() {
           ) : (
             <form
               action={addMaterialAction}
-              encType="multipart/form-data"
+             
               className="mt-4 flex flex-col gap-3"
             >
               <label className={label}>
