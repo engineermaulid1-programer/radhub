@@ -4,6 +4,7 @@ import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { isExternal, signedUrl } from "@/server/storage";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -15,13 +16,15 @@ const kinds: Record<string, { db: string; label: string; icon: IconName }> = {
   books: { db: "book", label: "Books", icon: "library" },
 };
 
-type Material = {
+type Row = {
   id: string;
   title: string;
   url: string;
   is_premium: boolean;
   subject: string;
 };
+
+type Item = Row & { locked: boolean; href: string };
 
 export default async function KindPage({
   params,
@@ -45,14 +48,29 @@ export default async function KindPage({
       AND s.level = ${profile.level}
       AND (s.year = ${profile.year} OR s.year IS NULL)
     ORDER BY s.position, s.name, m.created_at
-  `) as Material[];
+  `) as Row[];
 
-  // Panga kwa somo: kila somo na maudhui yake.
-  const bySubject = new Map<string, Material[]>();
-  for (const row of rows) {
-    const list = bySubject.get(row.subject) ?? [];
-    list.push(row);
-    bySubject.set(row.subject, list);
+  // Tengeneza link ya kufungua kila kipande.
+  // Premium na mtu si premium: imefungwa. Vinginevyo: link ya muda (au link ya nje).
+  const items: Item[] = await Promise.all(
+    rows.map(async (row) => {
+      const locked = row.is_premium && !profile.premium;
+      let href = "/soon?name=premium";
+      if (!locked) {
+        href = isExternal(row.url)
+          ? row.url
+          : ((await signedUrl(row.url)) ?? "#");
+      }
+      return { ...row, locked, href };
+    }),
+  );
+
+  // Panga kwa somo.
+  const bySubject = new Map<string, Item[]>();
+  for (const item of items) {
+    const list = bySubject.get(item.subject) ?? [];
+    list.push(item);
+    bySubject.set(item.subject, list);
   }
   const subjects = [...bySubject.entries()];
 
@@ -76,16 +94,18 @@ export default async function KindPage({
         </p>
       ) : (
         <div className="mt-5 flex flex-col gap-6">
-          {subjects.map(([subject, items]) => (
+          {subjects.map(([subject, list]) => (
             <section key={subject}>
               <h2 className="text-lg font-bold">{subject}</h2>
               <ul className="mt-3 flex flex-col gap-2">
-                {items.map((item) => {
-                  const locked = item.is_premium && !profile.premium;
+                {list.map((item) => {
                   const inner = (
                     <>
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--soft)]">
-                        <Icon name={locked ? "lock" : section.icon} size={18} />
+                        <Icon
+                          name={item.locked ? "lock" : section.icon}
+                          size={18}
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <strong className="block truncate">{item.title}</strong>
@@ -93,21 +113,21 @@ export default async function KindPage({
                           {item.is_premium ? "Premium" : "Free"}
                         </span>
                       </span>
-                      <Icon name={locked ? "lock" : "download"} size={18} />
+                      <Icon name={item.locked ? "lock" : "arrow"} size={18} />
                     </>
                   );
                   return (
                     <li key={item.id}>
-                      {locked ? (
+                      {item.locked ? (
                         <Link
-                          href="/soon?name=premium"
+                          href={item.href}
                           className={`${card} flex items-center gap-3 p-3 opacity-70`}
                         >
                           {inner}
                         </Link>
                       ) : (
                         <a
-                          href={item.url}
+                          href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
                           className={`${card} flex items-center gap-3 p-3`}

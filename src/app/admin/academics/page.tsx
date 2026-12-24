@@ -5,6 +5,7 @@ import AppShell from "@/components/layout/AppShell";
 import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { isExternal, signedUrl, uploadPdf } from "@/server/storage";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -49,19 +50,39 @@ async function addSubjectAction(formData: FormData) {
   revalidatePath("/admin/academics");
 }
 
-// Ongeza maudhui kwenye somo: aina, jina, link, na bure/premium.
+// Ukubwa wa juu wa faili: MB 15.
+const MAX_FILE = 15 * 1024 * 1024;
+
+// Ongeza maudhui kwenye somo. Unaweza ku-upload PDF, au kubandika link.
 async function addMaterialAction(formData: FormData) {
   "use server";
   await requireAdmin();
   const subjectId = uuid(formData, "subject_id");
   const kind = String(formData.get("kind") ?? "");
   const title = String(formData.get("title") ?? "").trim().slice(0, 160);
-  const url = String(formData.get("url") ?? "").trim().slice(0, 500);
+  const urlInput = String(formData.get("url") ?? "").trim().slice(0, 500);
+  const file = formData.get("file");
   const isPremium = Boolean(formData.get("is_premium"));
+
   if (!subjectId) return;
   if (!kinds.some((k) => k.id === kind)) return;
   if (title.length < 2) return;
-  if (!/^https?:\/\//i.test(url)) return;
+
+  // Faili likiwepo, tunaliweka Supabase na kuhifadhi NJIA yake.
+  // Kama hakuna faili, tunahifadhi link iliyobandikwa.
+  let url = "";
+  if (file instanceof File && file.size > 0) {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf || file.size > MAX_FILE) return;
+    url = await uploadPdf(file);
+  } else if (isExternal(urlInput)) {
+    url = urlInput;
+  } else {
+    return;
+  }
+
   const sql = db();
   await sql`
     INSERT INTO materials (subject_id, kind, title, url, is_premium)
@@ -132,6 +153,18 @@ export default async function AdminAcademicsPage() {
   }
   const subjectList = [...subjects.values()];
 
+  // Link za kufungua: faili la ndani linapata signed URL ya muda; link ya nje inabaki.
+  const openLinks: Record<string, string> = {};
+  await Promise.all(
+    rows
+      .filter((row) => row.material_id && row.url)
+      .map(async (row) => {
+        openLinks[row.material_id as string] = isExternal(row.url as string)
+          ? (row.url as string)
+          : ((await signedUrl(row.url as string)) ?? "#");
+      }),
+  );
+
   return (
     <AppShell active="admin" fullName={profile.fullName}>
       <Link href="/admin" className="flex h-9 items-center text-sm font-bold">
@@ -193,7 +226,11 @@ export default async function AdminAcademicsPage() {
           {subjectList.length === 0 ? (
             <p className="mt-4 text-sm">Add a subject first.</p>
           ) : (
-            <form action={addMaterialAction} className="mt-4 flex flex-col gap-3">
+            <form
+              action={addMaterialAction}
+              encType="multipart/form-data"
+              className="mt-4 flex flex-col gap-3"
+            >
               <label className={label}>
                 Subject
                 <select name="subject_id" className={inputStyle}>
@@ -232,7 +269,16 @@ export default async function AdminAcademicsPage() {
                 />
               </label>
               <label className={label}>
-                Link to PDF
+                Upload PDF
+                <input
+                  type="file"
+                  name="file"
+                  accept="application/pdf"
+                  className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand)] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"
+                />
+              </label>
+              <label className={label}>
+                Or paste a link (optional)
                 <input
                   name="url"
                   placeholder="https://..."
@@ -296,7 +342,7 @@ export default async function AdminAcademicsPage() {
                         </span>
                       </span>
                       <a
-                        href={m.url ?? "#"}
+                        href={openLinks[m.material_id ?? ""] ?? "#"}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-bold underline"
