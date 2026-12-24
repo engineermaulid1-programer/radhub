@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
+import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
 
 export type Tab =
@@ -56,6 +57,22 @@ export default async function AppShell({
   const isAdmin = profile?.role === "ADMIN";
   const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
 
+  // Idadi ya notifications zisizosomwa (tangazo jipya baada ya mara ya mwisho kuangalia).
+  let unread = 0;
+  if (profile) {
+    const sql = db();
+    const [n] = await sql`
+      SELECT count(*)::int AS unread
+      FROM announcements
+      WHERE created_at > COALESCE(
+        (SELECT notifications_seen_at FROM users WHERE id = ${profile.id}::uuid),
+        to_timestamp(0)
+      )
+    `;
+    unread = Number(n?.unread ?? 0);
+  }
+  const unreadLabel = unread > 9 ? "9+" : String(unread);
+
   const navLink = (tab: NavItem) => (
     <Link
       key={tab.id}
@@ -91,6 +108,18 @@ export default async function AppShell({
               Menu
             </p>
             {tabs.map(navLink)}
+            <Link
+              href="/notifications"
+              className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-white/85 hover:bg-white/10"
+            >
+              <Icon name="bell" />
+              <span className="flex-1">Notifications</span>
+              {unread > 0 ? (
+                <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--brand)]">
+                  {unreadLabel}
+                </span>
+              ) : null}
+            </Link>
           </nav>
 
           {isAdmin ? (
@@ -141,6 +170,18 @@ export default async function AppShell({
               Admin
             </Link>
           ) : null}
+          <Link
+            href="/notifications"
+            aria-label="Notifications"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/40"
+          >
+            <Icon name="bell" size={18} />
+            {unread > 0 ? (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--brand)]">
+                {unreadLabel}
+              </span>
+            ) : null}
+          </Link>
           <Link
             href="/profile"
             aria-label="My profile"

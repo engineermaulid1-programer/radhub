@@ -47,7 +47,7 @@ export default async function KindPage({
     WHERE m.kind = ${section.db}
       AND s.level = ${profile.level}
       AND (s.year = ${profile.year} OR s.year IS NULL)
-    ORDER BY s.position, s.name, m.created_at DESC
+    ORDER BY s.name, m.created_at DESC
   `) as Row[];
 
   // Tengeneza link ya kufungua kila kipande.
@@ -95,7 +95,9 @@ export default async function KindPage({
           {item.title}
         </strong>
         <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
-          {item.locked ? "Premium" : (item.uploaded_by ?? "RADHUB")}
+          {item.locked
+            ? "Premium"
+            : (item.uploaded_by ?? "RADHUB")}
         </span>
       </>
     );

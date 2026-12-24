@@ -11,7 +11,6 @@ const inputStyle =
   "h-11 rounded-xl border border-[var(--line)] bg-white px-3 text-sm text-[var(--brand)] outline-none focus:border-[var(--brand)]";
 const smallButton = "h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold";
 
-// Vichujio vyote vya ukurasa huu. Kuongeza chaguo: ongeza mstari mmoja.
 const periods = [
   { id: "1", label: "24 hours" },
   { id: "7", label: "7 days" },
@@ -45,8 +44,6 @@ function formatDate(value: unknown) {
   });
 }
 
-// "Online now", "25 min ago", "3 hours ago", "Yesterday", "5 days ago", au tarehe.
-// Dakika zinahesabiwa na database, ili saa ya server isilete tofauti.
 function lastSeen(minutes: number | null, value: unknown) {
   if (minutes === null) return "Never opened";
   if (minutes < 15) return "Online now";
@@ -59,7 +56,6 @@ function lastSeen(minutes: number | null, value: unknown) {
   return formatDate(value);
 }
 
-// Kila kitendo cha admin kinakagua upya kwamba aliyeingia ni ADMIN.
 async function requireAdmin() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
@@ -72,7 +68,6 @@ function studentId(formData: FormData) {
   return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
 
-// Mwanafunzi amelipa: mwongezee siku 30 za Premium.
 async function markPaidAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -88,7 +83,6 @@ async function markPaidAction(formData: FormData) {
   revalidatePath("/admin");
 }
 
-// Ondoa Premium (mfano: uliweka kwa makosa).
 async function removePaidAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -126,8 +120,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const like = `%${q}%`;
   const period = periods.find((item) => item.id === days)?.label ?? "7 days";
 
-  // ACTIVE = amefungua RADHUB ndani ya kipindi kilichochaguliwa.
-  // INACTIVE = hajafungua ndani ya kipindi hicho, au hajawahi kufungua.
   const sql = db();
   const [stats] = await sql`
     SELECT
@@ -193,6 +185,28 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <AppShell active="admin" fullName={profile.fullName}>
+      {/* Menyu ndogo ya admin (inaonekana hata kwenye simu) */}
+      <nav className="mb-4 flex flex-wrap gap-2">
+        <Link
+          href="/admin"
+          className="flex h-9 items-center rounded-full bg-[var(--brand)] px-4 text-sm font-bold text-white"
+        >
+          Students
+        </Link>
+        <Link
+          href="/admin/academics"
+          className="flex h-9 items-center rounded-full border border-[var(--line)] bg-white px-4 text-sm font-bold text-[var(--brand)]"
+        >
+          Academics content
+        </Link>
+        <Link
+          href="/admin/notifications"
+          className="flex h-9 items-center rounded-full border border-[var(--line)] bg-white px-4 text-sm font-bold text-[var(--brand)]"
+        >
+          Notifications
+        </Link>
+      </nav>
+
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider">

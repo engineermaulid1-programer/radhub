@@ -53,7 +53,7 @@ export default async function AcademicsPage() {
       WHERE s.level = ${profile.level}
         AND (s.year = ${profile.year} OR s.year IS NULL)
       GROUP BY s.id, s.name
-      ORDER BY s.position, s.name
+      ORDER BY s.name
     `) as SubjectRow[];
   }
 
@@ -130,7 +130,7 @@ export default async function AcademicsPage() {
         })}
       </div>
 
-      {/* Masomo yako: orodha ya mstari mzima */}
+      {/* Masomo yako: muundo wa kadi kama Naps */}
       {studyDone ? (
         <section className="mt-8">
           <div className="flex items-end justify-between gap-3">
@@ -148,7 +148,7 @@ export default async function AcademicsPage() {
               are added here as they become available.
             </p>
           ) : (
-            <ul className="mt-3 flex flex-col gap-3">
+            <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {subjects.map((subject) => {
                 const plural = (n: number, word: string) =>
                   `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -158,27 +158,27 @@ export default async function AcademicsPage() {
                   subject.books ? plural(subject.books, "book") : null,
                 ].filter(Boolean);
                 return (
-                  <li
-                    key={subject.id}
-                    className={`${card} flex items-center gap-4 p-4 md:px-5`}
-                  >
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                      <Icon name="book" size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-base">
-                        {subject.name}
-                      </strong>
-                      <span className="text-sm">
-                        {parts.length ? parts.join(" · ") : "Nothing added yet"}
-                      </span>
-                    </span>
+                  <li key={subject.id}>
                     <Link
                       href="/academics/notes"
                       aria-label={`Open ${subject.name}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--soft)] text-[var(--brand)]"
+                      className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
                     >
-                      <Icon name="arrow" size={18} />
+                      {/* nakshi: pembe iliyokunjwa juu kulia */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
+                        style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
+                      />
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                        <Icon name="book" size={20} />
+                      </span>
+                      <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
+                        {subject.name}
+                      </strong>
+                      <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
+                        {parts.length ? parts.join(" · ") : "Nothing added yet"}
+                      </span>
                     </Link>
                   </li>
                 );

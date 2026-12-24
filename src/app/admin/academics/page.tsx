@@ -12,6 +12,7 @@ const card =
 const inputStyle =
   "h-11 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-sm text-[var(--brand)] outline-none focus:border-[var(--brand)]";
 const label = "flex flex-col gap-1 text-xs font-bold";
+const pill = "flex h-9 items-center rounded-full px-4 text-sm font-bold";
 
 const levels = ["Certificate", "Diploma", "Degree"];
 const years = ["Year 1", "Year 2", "Year 3"];
@@ -68,8 +69,6 @@ async function addMaterialAction(formData: FormData) {
   if (!kinds.some((k) => k.id === kind)) return;
   if (title.length < 2) return;
 
-  // Faili likiwepo, tunaliweka Supabase na kuhifadhi NJIA yake.
-  // Kama hakuna faili, tunahifadhi link iliyobandikwa.
   let url = "";
   if (file instanceof File && file.size > 0) {
     const isPdf =
@@ -145,7 +144,6 @@ export default async function AdminAcademicsPage() {
     ORDER BY s.level, s.year NULLS FIRST, s.name, m.created_at
   `) as Row[];
 
-  // Panga: kila somo na orodha ya maudhui yake.
   const subjects = new Map<string, Subject>();
   for (const row of rows) {
     if (!subjects.has(row.id)) {
@@ -161,7 +159,6 @@ export default async function AdminAcademicsPage() {
   }
   const subjectList = [...subjects.values()];
 
-  // Panga masomo kwa level: Certificate, Diploma, Degree, kisha nyingine.
   const levelOrder = [
     ...levels.filter((l) => subjectList.some((s) => s.level === l)),
     ...[...new Set(subjectList.map((s) => s.level))].filter(
@@ -169,7 +166,6 @@ export default async function AdminAcademicsPage() {
     ),
   ];
 
-  // Link za kufungua: faili la ndani linapata signed URL ya muda; link ya nje inabaki.
   const openLinks: Record<string, string> = {};
   await Promise.all(
     rows
@@ -242,10 +238,26 @@ export default async function AdminAcademicsPage() {
 
   return (
     <AppShell active="admin" fullName={profile.fullName}>
-      <Link href="/admin" className="flex h-9 items-center text-sm font-bold">
-        &lsaquo; Admin dashboard
-      </Link>
-      <h1 className="mt-1 text-2xl font-bold lg:text-3xl">Academics content</h1>
+      {/* Menyu ndogo ya admin (inaonekana hata kwenye simu) */}
+      <nav className="mb-4 flex flex-wrap gap-2">
+        <Link
+          href="/admin"
+          className={`${pill} border border-[var(--line)] bg-white text-[var(--brand)]`}
+        >
+          Students
+        </Link>
+        <Link href="/admin/academics" className={`${pill} bg-[var(--brand)] text-white`}>
+          Academics content
+        </Link>
+        <Link
+          href="/admin/notifications"
+          className={`${pill} border border-[var(--line)] bg-white text-[var(--brand)]`}
+        >
+          Notifications
+        </Link>
+      </nav>
+
+      <h1 className="text-2xl font-bold lg:text-3xl">Academics content</h1>
       <p className="mt-1.5 text-sm">
         Add subjects for each level, then add notes, past papers and books to
         each subject.
