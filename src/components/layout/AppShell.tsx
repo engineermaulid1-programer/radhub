@@ -155,25 +155,32 @@ export default async function AppShell({
         {children}
       </main>
 
-      {/* Simu: tabs za chini */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-[var(--line)] bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            aria-current={tab.id === active ? "page" : undefined}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-bold"
-          >
-            <span
-              className={`flex h-8 w-12 items-center justify-center rounded-full ${
-                tab.id === active ? "bg-[var(--accent)]" : ""
-              }`}
+      {/* Simu: tabs za chini (rangi ya teal kama kichwa cha juu) */}
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex bg-[var(--brand)] px-1 pb-[env(safe-area-inset-bottom)] text-white lg:hidden">
+        {tabs.map((tab) => {
+          const on = tab.id === active;
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              aria-current={on ? "page" : undefined}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-bold"
             >
-              <Icon name={tab.icon} />
-            </span>
-            <span className="max-w-full truncate">{tab.label}</span>
-          </Link>
-        ))}
+              <span
+                className={`flex h-8 w-12 items-center justify-center rounded-full ${
+                  on ? "bg-[var(--accent)] text-[var(--brand)]" : "text-white/80"
+                }`}
+              >
+                <Icon name={tab.icon} />
+              </span>
+              <span
+                className={`max-w-full truncate ${on ? "text-white" : "text-white/70"}`}
+              >
+                {tab.label}
+              </span>
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );
