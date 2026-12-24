@@ -85,25 +85,49 @@ export default async function AcademicsPage() {
 
       {/* Sehemu tatu, sambamba kila mahali */}
       <div className="mt-5 grid grid-cols-3 gap-3 md:gap-4">
-        {sections.map((section) => (
-          <Link
-            key={section.slug}
-            href={studyDone ? `/academics/${section.slug}` : "/setup"}
-            className={`${card} flex flex-col items-start gap-3 p-4 hover:shadow-[0_2px_4px_rgb(11_79_108/0.1),0_12px_28px_rgb(11_79_108/0.1)] md:p-5`}
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--brand)] md:h-12 md:w-12">
-              <Icon name={section.icon} size={22} />
-            </span>
-            <span className="min-w-0">
-              <strong className="block leading-tight md:text-lg">
-                {section.label}
-              </strong>
-              <span className="mt-0.5 block text-xs font-bold text-[var(--brand)] md:text-sm">
-                {studyDone ? `${total(section.db)} available` : "Locked"}
+        {sections.map((section) => {
+          const n = total(section.db);
+          return (
+            <Link
+              key={section.slug}
+              href={studyDone ? `/academics/${section.slug}` : "/setup"}
+              className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30 hover:shadow-[0_4px_8px_rgb(11_79_108/0.12),0_16px_36px_rgb(11_79_108/0.12)] md:p-5"
+            >
+              {/* nakshi: alama kubwa iliyofifia nyuma */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-4 -right-3 text-[var(--brand)] opacity-[0.06] transition group-hover:opacity-[0.1]"
+              >
+                <Icon name={section.icon} size={104} />
               </span>
-            </span>
-          </Link>
-        ))}
+
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white md:h-12 md:w-12">
+                <Icon name={section.icon} size={22} />
+              </span>
+
+              <span className="relative min-w-0">
+                <strong className="block leading-tight md:text-lg">
+                  {section.label}
+                </strong>
+                {studyDone ? (
+                  <span
+                    className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold md:text-xs ${
+                      n > 0
+                        ? "bg-[var(--accent)] text-[var(--brand)]"
+                        : "bg-[var(--soft)] text-[var(--brand)]/70"
+                    }`}
+                  >
+                    {n > 0 ? `${n} available` : "None yet"}
+                  </span>
+                ) : (
+                  <span className="mt-1.5 inline-block rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]/70 md:text-xs">
+                    Locked
+                  </span>
+                )}
+              </span>
+            </Link>
+          );
+        })}
       </div>
 
       {/* Masomo yako: orodha ya mstari mzima */}
