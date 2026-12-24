@@ -56,7 +56,7 @@ const MAX_FILE = 15 * 1024 * 1024;
 // Ongeza maudhui kwenye somo. Unaweza ku-upload PDF, au kubandika link.
 async function addMaterialAction(formData: FormData) {
   "use server";
-  await requireAdmin();
+  const admin = await requireAdmin();
   const subjectId = uuid(formData, "subject_id");
   const kind = String(formData.get("kind") ?? "");
   const title = String(formData.get("title") ?? "").trim().slice(0, 160);
@@ -85,8 +85,8 @@ async function addMaterialAction(formData: FormData) {
 
   const sql = db();
   await sql`
-    INSERT INTO materials (subject_id, kind, title, url, is_premium)
-    VALUES (${subjectId}::uuid, ${kind}, ${title}, ${url}, ${isPremium})
+    INSERT INTO materials (subject_id, kind, title, url, is_premium, uploaded_by)
+    VALUES (${subjectId}::uuid, ${kind}, ${title}, ${url}, ${isPremium}, ${admin.id}::uuid)
   `;
   revalidatePath("/admin/academics");
 }
@@ -121,6 +121,15 @@ type Row = {
   title: string | null;
   url: string | null;
   is_premium: boolean | null;
+  uploaded_by_name: string | null;
+};
+
+type Subject = {
+  id: string;
+  level: string;
+  year: string | null;
+  name: string;
+  items: Row[];
 };
 
 export default async function AdminAcademicsPage() {
@@ -128,17 +137,16 @@ export default async function AdminAcademicsPage() {
   const sql = db();
   const rows = (await sql`
     SELECT s.id, s.level, s.year, s.name,
-           m.id AS material_id, m.kind, m.title, m.url, m.is_premium
+           m.id AS material_id, m.kind, m.title, m.url, m.is_premium,
+           u.full_name AS uploaded_by_name
     FROM subjects s
     LEFT JOIN materials m ON m.subject_id = s.id
+    LEFT JOIN users u ON u.id = m.uploaded_by
     ORDER BY s.level, s.year NULLS FIRST, s.name, m.created_at
   `) as Row[];
 
   // Panga: kila somo na orodha ya maudhui yake.
-  const subjects = new Map<
-    string,
-    { id: string; level: string; year: string | null; name: string; items: Row[] }
-  >();
+  const subjects = new Map<string, Subject>();
   for (const row of rows) {
     if (!subjects.has(row.id)) {
       subjects.set(row.id, {
@@ -153,6 +161,14 @@ export default async function AdminAcademicsPage() {
   }
   const subjectList = [...subjects.values()];
 
+  // Panga masomo kwa level: Certificate, Diploma, Degree, kisha nyingine.
+  const levelOrder = [
+    ...levels.filter((l) => subjectList.some((s) => s.level === l)),
+    ...[...new Set(subjectList.map((s) => s.level))].filter(
+      (l) => !levels.includes(l),
+    ),
+  ];
+
   // Link za kufungua: faili la ndani linapata signed URL ya muda; link ya nje inabaki.
   const openLinks: Record<string, string> = {};
   await Promise.all(
@@ -165,6 +181,65 @@ export default async function AdminAcademicsPage() {
       }),
   );
 
+  const materialRow = (m: Row) => (
+    <li
+      key={m.material_id}
+      className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
+    >
+      <span className="min-w-0 flex-1">
+        <strong className="block truncate text-sm">{m.title}</strong>
+        <span className="text-xs">
+          {kinds.find((k) => k.id === m.kind)?.label}
+          {m.is_premium ? " · Premium" : " · Free"}
+          {m.uploaded_by_name ? ` · Added by ${m.uploaded_by_name}` : ""}
+        </span>
+      </span>
+      <a
+        href={openLinks[m.material_id ?? ""] ?? "#"}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-xs font-bold underline"
+      >
+        Open
+      </a>
+      <form action={deleteMaterialAction}>
+        <input type="hidden" name="id" value={m.material_id ?? ""} />
+        <button
+          type="submit"
+          aria-label="Delete material"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)]"
+        >
+          <Icon name="trash" size={14} />
+        </button>
+      </form>
+    </li>
+  );
+
+  const subjectCard = (s: Subject) => (
+    <section key={s.id} className={`${card} p-5`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <strong className="block">{s.name}</strong>
+          <span className="text-sm">{s.year ?? "All years"}</span>
+        </div>
+        <form action={deleteSubjectAction}>
+          <input type="hidden" name="id" value={s.id} />
+          <button
+            type="submit"
+            className="h-9 rounded-lg border border-[var(--line)] px-3 text-xs font-bold"
+          >
+            Delete subject
+          </button>
+        </form>
+      </div>
+      {s.items.length === 0 ? (
+        <p className="mt-3 text-sm">No materials yet.</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-2">{s.items.map(materialRow)}</ul>
+      )}
+    </section>
+  );
+
   return (
     <AppShell active="admin" fullName={profile.fullName}>
       <Link href="/admin" className="flex h-9 items-center text-sm font-bold">
@@ -172,7 +247,8 @@ export default async function AdminAcademicsPage() {
       </Link>
       <h1 className="mt-1 text-2xl font-bold lg:text-3xl">Academics content</h1>
       <p className="mt-1.5 text-sm">
-        Add subjects, then add notes, past papers and books to each subject.
+        Add subjects for each level, then add notes, past papers and books to
+        each subject.
       </p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
@@ -226,18 +302,20 @@ export default async function AdminAcademicsPage() {
           {subjectList.length === 0 ? (
             <p className="mt-4 text-sm">Add a subject first.</p>
           ) : (
-            <form
-              action={addMaterialAction}
-             
-              className="mt-4 flex flex-col gap-3"
-            >
+            <form action={addMaterialAction} className="mt-4 flex flex-col gap-3">
               <label className={label}>
                 Subject
                 <select name="subject_id" className={inputStyle}>
-                  {subjectList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.level}, {s.year ?? "All years"} — {s.name}
-                    </option>
+                  {levelOrder.map((lv) => (
+                    <optgroup key={lv} label={lv}>
+                      {subjectList
+                        .filter((s) => s.level === lv)
+                        .map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.year ?? "All years"} — {s.name}
+                          </option>
+                        ))}
+                    </optgroup>
                   ))}
                 </select>
               </label>
@@ -296,74 +374,21 @@ export default async function AdminAcademicsPage() {
         </section>
       </div>
 
-      {/* Orodha ya masomo */}
-      <h2 className="mt-8 text-lg font-bold">
-        Subjects ({subjectList.length})
-      </h2>
+      {/* Masomo, yamepangwa kwa level */}
+      <h2 className="mt-8 text-lg font-bold">Subjects ({subjectList.length})</h2>
       {subjectList.length === 0 ? (
         <p className={`${card} mt-3 p-6 text-center`}>No subjects yet.</p>
       ) : (
-        <div className="mt-3 flex flex-col gap-4">
-          {subjectList.map((s) => (
-            <section key={s.id} className={`${card} p-5`}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <strong className="block">{s.name}</strong>
-                  <span className="text-sm">
-                    {s.level}, {s.year ?? "All years"}
-                  </span>
-                </div>
-                <form action={deleteSubjectAction}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <button
-                    type="submit"
-                    className="h-9 rounded-lg border border-[var(--line)] px-3 text-xs font-bold"
-                  >
-                    Delete subject
-                  </button>
-                </form>
+        <div className="mt-3 flex flex-col gap-6">
+          {levelOrder.map((lv) => (
+            <div key={lv}>
+              <p className="pb-2 text-xs font-bold uppercase tracking-wider text-[var(--brand)]/60">
+                {lv}
+              </p>
+              <div className="flex flex-col gap-4">
+                {subjectList.filter((s) => s.level === lv).map(subjectCard)}
               </div>
-              {s.items.length === 0 ? (
-                <p className="mt-3 text-sm">No materials yet.</p>
-              ) : (
-                <ul className="mt-3 flex flex-col gap-2">
-                  {s.items.map((m) => (
-                    <li
-                      key={m.material_id}
-                      className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <strong className="block truncate text-sm">
-                          {m.title}
-                        </strong>
-                        <span className="text-xs">
-                          {kinds.find((k) => k.id === m.kind)?.label}
-                          {m.is_premium ? " · Premium" : " · Free"}
-                        </span>
-                      </span>
-                      <a
-                        href={openLinks[m.material_id ?? ""] ?? "#"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-bold underline"
-                      >
-                        Open
-                      </a>
-                      <form action={deleteMaterialAction}>
-                        <input type="hidden" name="id" value={m.material_id ?? ""} />
-                        <button
-                          type="submit"
-                          aria-label="Delete material"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)]"
-                        >
-                          <Icon name="trash" size={14} />
-                        </button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            </div>
           ))}
         </div>
       )}
