@@ -40,13 +40,18 @@ export default async function HomePage() {
 
   return (
     <AppShell active="home" fullName={profile.fullName}>
-      {/* Salamu */}
-      <div>
-        <p className="text-sm">Welcome to RADHUB</p>
-        <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
-        <p className="mt-1.5 text-sm leading-snug lg:text-base">
-          {profile.institution ?? "Radiography student"}
-        </p>
+      {/* Salamu, na box la chuo */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm">Welcome to RADHUB</p>
+          <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
+        </div>
+        <div className="w-full rounded-xl bg-white px-4 py-3 shadow-[0_1px_2px_rgb(11_79_108/0.12)] lg:w-auto lg:max-w-sm">
+          <p className="text-xs">Institution</p>
+          <p className="mt-0.5 text-sm font-bold leading-snug">
+            {profile.institution ?? "Not set"}
+          </p>
+        </div>
       </div>
 
       {/* Bango kuu */}
@@ -73,14 +78,14 @@ export default async function HomePage() {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href="/soon?name=academics"
+              href="/academics"
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 font-bold text-[var(--brand)]"
             >
               Explore Academics
               <Icon name="arrow" size={18} />
             </Link>
             <Link
-              href="/soon?name=past-papers"
+              href="/academics/past-papers"
               className="inline-flex h-12 items-center rounded-xl border border-white/40 px-5 font-bold"
             >
               Past papers
@@ -118,7 +123,7 @@ export default async function HomePage() {
         </Link>
       )}
 
-      {/* Huduma: nne sambamba, mstari mmoja */}
+      {/* Huduma */}
       <section className="mt-8">
         <div className="flex items-baseline justify-between">
           <h2 className="text-xl font-bold lg:text-2xl">Services</h2>
