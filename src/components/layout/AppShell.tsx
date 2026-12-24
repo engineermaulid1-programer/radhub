@@ -76,36 +76,39 @@ export default async function AppShell({
     <div className="min-h-dvh bg-[var(--soft)] lg:pl-64">
       {/* Kompyuta: menyu ya kushoto */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-4 py-6 text-white lg:flex">
-        <Link href="/home" className="px-3">
+        <Link href="/home" className="shrink-0 px-3">
           <Logo large />
           <span className="mt-2 block text-xs text-white/70">
             Radiography, in one place
           </span>
         </Link>
 
-        <nav className="mt-8 flex flex-col gap-1">{tabs.map(navLink)}</nav>
+        {/* Menyu inayoweza ku-scroll ikiwa ndefu kuliko skrini */}
+        <div className="-mr-2 mt-8 min-h-0 flex-1 overflow-y-auto pr-2">
+          <nav className="flex flex-col gap-1">{tabs.map(navLink)}</nav>
 
-        {isAdmin ? (
-          <nav className="mt-6 flex flex-col gap-1 border-t border-white/20 pt-4">
-            <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-white/60">
-              Management
-            </p>
-            {adminItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-white/85 hover:bg-white/10"
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+          {isAdmin ? (
+            <nav className="mt-6 flex flex-col gap-1 border-t border-white/20 pt-4">
+              <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-white/60">
+                Management
+              </p>
+              {adminItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-white/85 hover:bg-white/10"
+                >
+                  <Icon name={item.icon} />
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+        </div>
 
         <Link
           href="/profile"
-          className="mt-auto flex items-center gap-3 rounded-xl bg-white/10 p-3 hover:bg-white/15"
+          className="mt-4 flex shrink-0 items-center gap-3 rounded-xl bg-white/10 p-3 hover:bg-white/15"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-serif text-lg font-bold text-[var(--brand)]">
             {initial}

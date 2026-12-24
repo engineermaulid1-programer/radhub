@@ -8,11 +8,11 @@ import { getProfile } from "@/server/session";
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
 
-// Sehemu tatu za Academics. Kuongeza mpya: ongeza mstari mmoja.
-const sections: { slug: string; db: string; label: string; icon: IconName; blurb: string }[] = [
-  { slug: "notes", db: "notes", label: "Notes", icon: "book", blurb: "Lecture notes for your subjects" },
-  { slug: "past-papers", db: "past_paper", label: "Past papers", icon: "paper", blurb: "Past exams to practise with" },
-  { slug: "books", db: "book", label: "Books", icon: "library", blurb: "Reference books and guides" },
+// Sehemu tatu za Academics.
+const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
+  { slug: "notes", db: "notes", label: "Notes", icon: "book" },
+  { slug: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
+  { slug: "books", db: "book", label: "Books", icon: "library" },
 ];
 
 type SubjectRow = {
@@ -33,7 +33,6 @@ export default async function AcademicsPage() {
   let subjects: SubjectRow[] = [];
   if (studyDone) {
     const sql = db();
-    // Idadi ya maudhui ya kila sehemu.
     const kindRows = await sql`
       SELECT m.kind, count(*)::int AS total
       FROM materials m
@@ -44,7 +43,6 @@ export default async function AcademicsPage() {
     `;
     counts = Object.fromEntries(kindRows.map((r) => [r.kind, r.total]));
 
-    // Masomo ya mwanafunzi na hesabu ya kila aina.
     subjects = (await sql`
       SELECT s.id, s.name,
         count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
@@ -64,11 +62,11 @@ export default async function AcademicsPage() {
   return (
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
-      {studyDone ? (
-        <p className="mt-1.5">
-          Materials for {profile.level}, {profile.year}.
-        </p>
-      ) : null}
+      <p className="mt-1.5">
+        {studyDone
+          ? `Materials for ${profile.level}, ${profile.year}.`
+          : "Set up your level and year to see your materials."}
+      </p>
 
       {studyDone ? null : (
         <Link
@@ -85,39 +83,48 @@ export default async function AcademicsPage() {
         </Link>
       )}
 
-      {/* Sehemu tatu */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+      {/* Sehemu tatu, sambamba kila mahali */}
+      <div className="mt-5 grid grid-cols-3 gap-3 md:gap-4">
         {sections.map((section) => (
           <Link
             key={section.slug}
             href={studyDone ? `/academics/${section.slug}` : "/setup"}
-            className={`${card} flex items-center gap-4 p-4 hover:shadow-[0_2px_4px_rgb(11_79_108/0.1),0_12px_28px_rgb(11_79_108/0.1)] sm:flex-col sm:items-start sm:gap-3 sm:p-5`}
+            className={`${card} flex flex-col items-start gap-3 p-4 hover:shadow-[0_2px_4px_rgb(11_79_108/0.1),0_12px_28px_rgb(11_79_108/0.1)] md:p-5`}
           >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--brand)]">
-              <Icon name={section.icon} size={24} />
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--brand)] md:h-12 md:w-12">
+              <Icon name={section.icon} size={22} />
             </span>
             <span className="min-w-0">
-              <strong className="block text-lg">{section.label}</strong>
-              <span className="hidden text-sm sm:block">{section.blurb}</span>
-              <span className="text-sm font-bold text-[var(--brand)]">
-                {studyDone ? `${total(section.db)} available` : "Set up profile"}
+              <strong className="block leading-tight md:text-lg">
+                {section.label}
+              </strong>
+              <span className="mt-0.5 block text-xs font-bold text-[var(--brand)] md:text-sm">
+                {studyDone ? `${total(section.db)} available` : "Locked"}
               </span>
             </span>
           </Link>
         ))}
       </div>
 
-      {/* Masomo yako */}
+      {/* Masomo yako: orodha ya mstari mzima */}
       {studyDone ? (
         <section className="mt-8">
-          <h2 className="text-lg font-bold">Your subjects</h2>
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-lg font-bold">Your subjects</h2>
+            {subjects.length ? (
+              <span className="text-sm">
+                {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
+              </span>
+            ) : null}
+          </div>
+
           {subjects.length === 0 ? (
             <p className={`${card} mt-3 p-6 text-center`}>
               No subjects yet for {profile.level}, {profile.year}. New materials
               are added here as they become available.
             </p>
           ) : (
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-3 flex flex-col gap-3">
               {subjects.map((subject) => {
                 const plural = (n: number, word: string) =>
                   `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -129,17 +136,26 @@ export default async function AcademicsPage() {
                 return (
                   <li
                     key={subject.id}
-                    className={`${card} flex items-center gap-4 p-4`}
+                    className={`${card} flex items-center gap-4 p-4 md:px-5`}
                   >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                      <Icon name="book" size={20} />
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                      <Icon name="book" size={22} />
                     </span>
-                    <span className="min-w-0">
-                      <strong className="block truncate">{subject.name}</strong>
+                    <span className="min-w-0 flex-1">
+                      <strong className="block truncate text-base">
+                        {subject.name}
+                      </strong>
                       <span className="text-sm">
                         {parts.length ? parts.join(" · ") : "Nothing added yet"}
                       </span>
                     </span>
+                    <Link
+                      href="/academics/notes"
+                      aria-label={`Open ${subject.name}`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--soft)] text-[var(--brand)]"
+                    >
+                      <Icon name="arrow" size={18} />
+                    </Link>
                   </li>
                 );
               })}
