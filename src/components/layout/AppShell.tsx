@@ -75,21 +75,27 @@ export default async function AppShell({
   return (
     <div className="min-h-dvh bg-[var(--soft)] lg:pl-64">
       {/* Kompyuta: menyu ya kushoto */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-4 py-6 text-white lg:flex">
-        <Link href="/home" className="shrink-0 px-3">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-3 py-5 text-white lg:flex">
+        {/* Kichwa: logo */}
+        <Link href="/home" className="shrink-0 px-2 pb-5">
           <Logo large />
-          <span className="mt-2 block text-xs text-white/70">
+          <span className="mt-2 block text-xs text-white/60">
             Radiography, in one place
           </span>
         </Link>
 
         {/* Menyu inayoweza ku-scroll ikiwa ndefu kuliko skrini */}
-        <div className="-mr-2 mt-8 min-h-0 flex-1 overflow-y-auto pr-2">
-          <nav className="flex flex-col gap-1">{tabs.map(navLink)}</nav>
+        <div className="-mr-2 min-h-0 flex-1 space-y-6 overflow-y-auto border-t border-white/15 pr-2 pt-5">
+          <nav className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-white/45">
+              Menu
+            </p>
+            {tabs.map(navLink)}
+          </nav>
 
           {isAdmin ? (
-            <nav className="mt-6 flex flex-col gap-1 border-t border-white/20 pt-4">
-              <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-white/60">
+            <nav className="space-y-1">
+              <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-white/45">
                 Management
               </p>
               {adminItems.map((item) => (
@@ -106,16 +112,17 @@ export default async function AppShell({
           ) : null}
         </div>
 
+        {/* Chini: kadi ya mtumiaji */}
         <Link
           href="/profile"
-          className="mt-4 flex shrink-0 items-center gap-3 rounded-xl bg-white/10 p-3 hover:bg-white/15"
+          className="mt-4 flex shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-white/10 p-3 hover:bg-white/15"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-serif text-lg font-bold text-[var(--brand)]">
             {initial}
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold">{name}</span>
-            <span className="block text-xs text-white/70">{badge}</span>
+            <span className="block text-xs text-white/60">{badge}</span>
           </span>
         </Link>
       </aside>
