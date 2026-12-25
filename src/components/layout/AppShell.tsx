@@ -115,7 +115,7 @@ export default async function AppShell({
               <Icon name="bell" />
               <span className="flex-1">Notifications</span>
               {unread > 0 ? (
-                <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--brand)]">
+                <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
                   {unreadLabel}
                 </span>
               ) : null}
@@ -177,7 +177,7 @@ export default async function AppShell({
           >
             <Icon name="bell" size={18} />
             {unread > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--brand)]">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
                 {unreadLabel}
               </span>
             ) : null}

@@ -7,5 +7,7 @@ export function db() {
   if (!url) {
     throw new Error("DATABASE_URL is missing. Add it to .env.local");
   }
-  return neon(url);
+  // cache: "no-store" huzima caching ya Next.js kwenye queries,
+  // ili data iwe fresh kila mara (mfano hesabu ya notifications zisizosomwa).
+  return neon(url, { fetchOptions: { cache: "no-store" } });
 }
