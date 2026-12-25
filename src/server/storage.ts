@@ -34,6 +34,33 @@ export async function uploadPdf(file: File): Promise<string> {
   return path;
 }
 
+// Aina za picha zinazoruhusiwa, na kiambishi (extension) cha kila moja.
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+// Je, aina ya picha inaruhusiwa?
+export function isImageType(type: string): boolean {
+  return type in IMAGE_TYPES;
+}
+
+// Hifadhi picha kwenye bucket ile ile; rudisha NJIA (path) yake.
+export async function uploadImage(file: File): Promise<string> {
+  const ext = IMAGE_TYPES[file.type];
+  if (!ext) throw new Error("Only JPG, PNG, WEBP or GIF images are allowed");
+  const path = `${crypto.randomUUID()}.${ext}`;
+  const supabase = client();
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+    contentType: file.type,
+    upsert: false,
+  });
+  if (error) throw new Error(error.message);
+  return path;
+}
+
 // Tengeneza link ya muda mfupi ya kufungua faili (default: dakika 10).
 // Link hii inaisha, kwa hiyo haiwezi kusambazwa ikabaki inafanya kazi.
 export async function signedUrl(

@@ -3,6 +3,7 @@ import AppShell from "@/components/layout/AppShell";
 import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { signedUrl } from "@/server/storage";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -12,6 +13,7 @@ type Note = {
   title: string;
   body: string;
   link: string | null;
+  media_url: string | null;
   created_at: string;
 };
 
@@ -43,11 +45,22 @@ export default async function NotificationsPage() {
   `;
 
   const notes = (await sql`
-    SELECT id, title, body, link, created_at
+    SELECT id, title, body, link, media_url, created_at
     FROM announcements
     ORDER BY created_at DESC
     LIMIT 50
   `) as Note[];
+
+  // Tengeneza link ya muda mfupi ya kila picha.
+  const images: Record<string, string> = {};
+  await Promise.all(
+    notes
+      .filter((note) => note.media_url)
+      .map(async (note) => {
+        const url = await signedUrl(note.media_url as string);
+        if (url) images[note.id] = url;
+      }),
+  );
 
   return (
     <AppShell fullName={profile.fullName}>
@@ -64,37 +77,43 @@ export default async function NotificationsPage() {
       ) : (
         <ul className="mt-5 flex flex-col gap-3">
           {notes.map((note) => {
-            const inner = (
+            const image = images[note.id];
+            const content = (
               <>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                  <Icon name="bell" size={20} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <strong className="block">{note.title}</strong>
-                  <span className="mt-0.5 block text-sm leading-snug">
-                    {note.body}
+                <div className="flex items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                    <Icon name="bell" size={20} />
                   </span>
-                  <span className="mt-1 block text-xs">
-                    {timeAgo(note.created_at)}
-                    {note.link ? " · Tap to open" : ""}
+                  <span className="min-w-0 flex-1">
+                    <strong className="block">{note.title}</strong>
+                    <span className="mt-0.5 block text-sm leading-snug">
+                      {note.body}
+                    </span>
+                    <span className="mt-1 block text-xs">
+                      {timeAgo(note.created_at)}
+                      {note.link ? " · Tap to open" : ""}
+                    </span>
                   </span>
-                </span>
-                {note.link ? <Icon name="arrow" size={18} /> : null}
+                  {note.link ? <Icon name="arrow" size={18} /> : null}
+                </div>
+                {image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={image}
+                    alt={note.title}
+                    className="mt-3 w-full rounded-xl border border-[var(--line)]"
+                  />
+                ) : null}
               </>
             );
             return (
               <li key={note.id}>
                 {note.link ? (
-                  <a
-                    href={note.link}
-                    className={`${card} flex items-center gap-3 p-4`}
-                  >
-                    {inner}
+                  <a href={note.link} className={`${card} block p-4`}>
+                    {content}
                   </a>
                 ) : (
-                  <div className={`${card} flex items-start gap-3 p-4`}>
-                    {inner}
-                  </div>
+                  <div className={`${card} block p-4`}>{content}</div>
                 )}
               </li>
             );

@@ -5,6 +5,10 @@ import AppShell from "@/components/layout/AppShell";
 import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { isImageType, uploadImage } from "@/server/storage";
+
+// Ukubwa wa juu wa picha: MB 5.
+const MAX_IMAGE = 5 * 1024 * 1024;
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -25,7 +29,7 @@ function uuid(formData: FormData, key: string) {
   return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
 
-// Chapisha tangazo: kichwa, ujumbe, na link ya hiari.
+// Chapisha tangazo: kichwa, ujumbe, link ya hiari, na picha ya hiari.
 async function postAction(formData: FormData) {
   "use server";
   const admin = await requireAdmin();
@@ -34,10 +38,19 @@ async function postAction(formData: FormData) {
   const linkRaw = String(formData.get("link") ?? "").trim().slice(0, 300);
   if (title.length < 2 || body.length < 2) return;
   const link = /^\/|^https?:\/\//i.test(linkRaw) ? linkRaw : null;
+
+  // Picha ya hiari.
+  let mediaUrl: string | null = null;
+  const image = formData.get("image");
+  if (image instanceof File && image.size > 0) {
+    if (!isImageType(image.type) || image.size > MAX_IMAGE) return;
+    mediaUrl = await uploadImage(image);
+  }
+
   const sql = db();
   await sql`
-    INSERT INTO announcements (title, body, link, created_by)
-    VALUES (${title}, ${body}, ${link}, ${admin.id}::uuid)
+    INSERT INTO announcements (title, body, link, media_url, created_by)
+    VALUES (${title}, ${body}, ${link}, ${mediaUrl}, ${admin.id}::uuid)
   `;
   revalidatePath("/admin/notifications");
 }
@@ -57,6 +70,7 @@ type Note = {
   title: string;
   body: string;
   link: string | null;
+  media_url: string | null;
   created_at: string;
   by_name: string | null;
 };
@@ -74,7 +88,8 @@ export default async function AdminNotificationsPage() {
   const profile = await requireAdmin();
   const sql = db();
   const notes = (await sql`
-    SELECT a.id, a.title, a.body, a.link, a.created_at, u.full_name AS by_name
+    SELECT a.id, a.title, a.body, a.link, a.media_url, a.created_at,
+           u.full_name AS by_name
     FROM announcements a
     LEFT JOIN users u ON u.id = a.created_by
     ORDER BY a.created_at DESC
@@ -137,6 +152,18 @@ export default async function AdminNotificationsPage() {
                 className={`${inputStyle} font-normal`}
               />
             </label>
+            <label className={label}>
+              Image (optional)
+              <input
+                type="file"
+                name="image"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand)] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"
+              />
+              <span className="text-[11px] font-normal text-[var(--brand)]/60">
+                JPG, PNG, WEBP or GIF, up to 5 MB.
+              </span>
+            </label>
             <button
               type="submit"
               className="h-11 rounded-xl bg-[var(--brand)] text-sm font-bold text-white"
@@ -167,6 +194,7 @@ export default async function AdminNotificationsPage() {
                       {formatDate(note.created_at)}
                       {note.by_name ? ` · ${note.by_name}` : ""}
                       {note.link ? " · has link" : ""}
+                      {note.media_url ? " · has image" : ""}
                     </span>
                   </span>
                   <form action={deleteAction}>
