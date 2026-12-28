@@ -74,7 +74,7 @@ export default async function AcademicsPage({
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
       <p className="mt-1.5">
-        Chagua level, kisha fungua notes, past papers na books.
+        Pick a level, then open its notes, past papers and books.
       </p>
 
       {/* Tabs za level */}
@@ -104,10 +104,10 @@ export default async function AcademicsPage({
           className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
         >
           <span>
-            <strong className="block">Fungua kila kitu kwa Premium</strong>
+            <strong className="block">Unlock everything with Premium</strong>
             <span className="text-sm">
-              Lipa mara moja upate materials zote za level zote — Certificate,
-              Diploma na Degree.
+              One payment opens every note, past paper and book — across all
+              levels, from Certificate to Degree.
             </span>
           </span>
           <Icon name="arrow" />
@@ -215,4 +215,4 @@ export default async function AcademicsPage({
       </section>
     </AppShell>
   );
-}
+} 

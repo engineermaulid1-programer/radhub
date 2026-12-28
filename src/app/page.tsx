@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/ui/Logo";
 
 // Mambo matatu ambayo mwanafunzi anapata. Badilisha maneno hapa tu.
 const benefits = [
@@ -10,7 +11,7 @@ const benefits = [
 export default function WelcomePage() {
   return (
     <main className="flex min-h-dvh flex-col bg-[var(--brand)] px-6 pb-8 pt-7 text-white">
-      <p className="font-serif text-xl font-bold">RADHUB</p>
+      <Logo />
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 py-8">
         <span
@@ -37,7 +38,7 @@ export default function WelcomePage() {
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-2">
         <p className="text-center text-sm">
-          Free to join . No payment needed to start.
+          Free to join. No payment needed to start.
         </p>
         <Link
           href="/register"
