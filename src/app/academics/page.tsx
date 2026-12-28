@@ -8,6 +8,8 @@ import { getProfile } from "@/server/session";
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
 
+const levels = ["Certificate", "Diploma", "Degree"];
+
 // Sehemu tatu za Academics.
 const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
   { slug: "notes", db: "notes", label: "Notes", icon: "book" },
@@ -18,44 +20,53 @@ const sections: { slug: string; db: string; label: string; icon: IconName }[] = 
 type SubjectRow = {
   id: string;
   name: string;
+  year: string | null;
   notes: number;
   papers: number;
   books: number;
 };
 
-export default async function AcademicsPage() {
+export default async function AcademicsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  const studyDone = Boolean(profile.level && profile.year);
+  // Level inayotazamwa: kutoka kwenye anwani (?level=), au level ya mtumiaji,
+  // vinginevyo Certificate. Mtu anaweza kuona level yoyote.
+  const params = await searchParams;
+  const wanted = typeof params.level === "string" ? params.level : "";
+  const activeLevel = levels.includes(wanted)
+    ? wanted
+    : levels.includes(profile.level ?? "")
+      ? (profile.level as string)
+      : "Certificate";
 
-  let counts: Record<string, number> = {};
-  let subjects: SubjectRow[] = [];
-  if (studyDone) {
-    const sql = db();
-    const kindRows = await sql`
-      SELECT m.kind, count(*)::int AS total
-      FROM materials m
-      JOIN subjects s ON s.id = m.subject_id
-      WHERE s.level = ${profile.level}
-        AND (s.year = ${profile.year} OR s.year IS NULL)
-      GROUP BY m.kind
-    `;
-    counts = Object.fromEntries(kindRows.map((r) => [r.kind, r.total]));
+  const sql = db();
+  const kindRows = await sql`
+    SELECT m.kind, count(*)::int AS total
+    FROM materials m
+    JOIN subjects s ON s.id = m.subject_id
+    WHERE s.level = ${activeLevel}
+    GROUP BY m.kind
+  `;
+  const counts: Record<string, number> = Object.fromEntries(
+    kindRows.map((r) => [r.kind, r.total]),
+  );
 
-    subjects = (await sql`
-      SELECT s.id, s.name,
-        count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
-        count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
-        count(*) FILTER (WHERE m.kind = 'book')::int AS books
-      FROM subjects s
-      LEFT JOIN materials m ON m.subject_id = s.id
-      WHERE s.level = ${profile.level}
-        AND (s.year = ${profile.year} OR s.year IS NULL)
-      GROUP BY s.id, s.name
-      ORDER BY s.name
-    `) as SubjectRow[];
-  }
+  const subjects = (await sql`
+    SELECT s.id, s.name, s.year,
+      count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
+      count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
+      count(*) FILTER (WHERE m.kind = 'book')::int AS books
+    FROM subjects s
+    LEFT JOIN materials m ON m.subject_id = s.id
+    WHERE s.level = ${activeLevel}
+    GROUP BY s.id, s.name, s.year
+    ORDER BY s.year NULLS FIRST, s.name
+  `) as SubjectRow[];
 
   const total = (slug: string) => counts[slug] ?? 0;
 
@@ -63,20 +74,40 @@ export default async function AcademicsPage() {
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
       <p className="mt-1.5">
-        {studyDone
-          ? `Materials for ${profile.level}, ${profile.year}.`
-          : "Set up your level and year to see your materials."}
+        Chagua level, kisha fungua notes, past papers na books.
       </p>
 
-      {studyDone ? null : (
+      {/* Tabs za level */}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {levels.map((lv) => {
+          const on = lv === activeLevel;
+          return (
+            <Link
+              key={lv}
+              href={`/academics?level=${lv}`}
+              className={`flex h-10 items-center rounded-full px-4 text-sm font-bold ${
+                on
+                  ? "bg-[var(--brand)] text-white"
+                  : "border border-[var(--line)] bg-white text-[var(--brand)]"
+              }`}
+            >
+              {lv}
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Hamasa ya premium kwa wasio na premium */}
+      {profile.premium ? null : (
         <Link
-          href="/setup"
+          href="/soon?name=premium"
           className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
         >
           <span>
-            <strong className="block">Finish your profile first</strong>
+            <strong className="block">Fungua kila kitu kwa Premium</strong>
             <span className="text-sm">
-              Add your level and year so we show the right materials.
+              Lipa mara moja upate materials zote za level zote — Certificate,
+              Diploma na Degree.
             </span>
           </span>
           <Icon name="arrow" />
@@ -90,7 +121,7 @@ export default async function AcademicsPage() {
           return (
             <Link
               key={section.slug}
-              href={studyDone ? `/academics/${section.slug}` : "/setup"}
+              href={`/academics/${section.slug}?level=${activeLevel}`}
               className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30 hover:shadow-[0_4px_8px_rgb(11_79_108/0.12),0_16px_36px_rgb(11_79_108/0.12)] md:p-5"
             >
               {/* nakshi: alama kubwa iliyofifia nyuma */}
@@ -109,84 +140,79 @@ export default async function AcademicsPage() {
                 <strong className="block leading-tight md:text-lg">
                   {section.label}
                 </strong>
-                {studyDone ? (
-                  <span
-                    className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold md:text-xs ${
-                      n > 0
-                        ? "bg-[var(--accent)] text-[var(--brand)]"
-                        : "bg-[var(--soft)] text-[var(--brand)]/70"
-                    }`}
-                  >
-                    {n > 0 ? `${n} available` : "None yet"}
-                  </span>
-                ) : (
-                  <span className="mt-1.5 inline-block rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]/70 md:text-xs">
-                    Locked
-                  </span>
-                )}
+                <span
+                  className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold md:text-xs ${
+                    n > 0
+                      ? "bg-[var(--accent)] text-[var(--brand)]"
+                      : "bg-[var(--soft)] text-[var(--brand)]/70"
+                  }`}
+                >
+                  {n > 0 ? `${n} available` : "None yet"}
+                </span>
               </span>
             </Link>
           );
         })}
       </div>
 
-      {/* Masomo yako: muundo wa kadi kama Naps */}
-      {studyDone ? (
-        <section className="mt-8">
-          <div className="flex items-end justify-between gap-3">
-            <h2 className="text-lg font-bold">Your subjects</h2>
-            {subjects.length ? (
-              <span className="text-sm">
-                {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
-              </span>
-            ) : null}
-          </div>
+      {/* Masomo ya level iliyochaguliwa */}
+      <section className="mt-8">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-lg font-bold">{activeLevel} subjects</h2>
+          {subjects.length ? (
+            <span className="text-sm">
+              {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
+            </span>
+          ) : null}
+        </div>
 
-          {subjects.length === 0 ? (
-            <p className={`${card} mt-3 p-6 text-center`}>
-              No subjects yet for {profile.level}, {profile.year}. New materials
-              are added here as they become available.
-            </p>
-          ) : (
-            <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-              {subjects.map((subject) => {
-                const plural = (n: number, word: string) =>
-                  `${n} ${word}${n === 1 ? "" : "s"}`;
-                const parts = [
-                  subject.notes ? plural(subject.notes, "note") : null,
-                  subject.papers ? plural(subject.papers, "past paper") : null,
-                  subject.books ? plural(subject.books, "book") : null,
-                ].filter(Boolean);
-                return (
-                  <li key={subject.id}>
-                    <Link
-                      href="/academics/notes"
-                      aria-label={`Open ${subject.name}`}
-                      className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
-                    >
-                      {/* nakshi: pembe iliyokunjwa juu kulia */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
-                        style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
-                      />
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                        <Icon name="book" size={20} />
-                      </span>
-                      <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
-                        {subject.name}
-                      </strong>
-                      <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
-                        {parts.length ? parts.join(" · ") : "Nothing added yet"}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
+        {subjects.length === 0 ? (
+          <p className={`${card} mt-3 p-6 text-center`}>
+            No subjects yet for {activeLevel}. New materials are added here as
+            they become available.
+          </p>
+        ) : (
+          <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {subjects.map((subject) => {
+              const plural = (n: number, word: string) =>
+                `${n} ${word}${n === 1 ? "" : "s"}`;
+              const parts = [
+                subject.notes ? plural(subject.notes, "note") : null,
+                subject.papers ? plural(subject.papers, "past paper") : null,
+                subject.books ? plural(subject.books, "book") : null,
+              ].filter(Boolean);
+              return (
+                <li key={subject.id}>
+                  <Link
+                    href={`/academics/notes?level=${activeLevel}`}
+                    aria-label={`Open ${subject.name}`}
+                    className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
+                  >
+                    {/* nakshi: pembe iliyokunjwa juu kulia */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
+                      style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
+                    />
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                      <Icon name="book" size={20} />
+                    </span>
+                    <strong className="mt-3 line-clamp-2 text-sm leading-snug">
+                      {subject.name}
+                    </strong>
+                    <span className="mt-0.5 text-xs text-[var(--brand)]/60">
+                      {subject.year ?? "All years"}
+                    </span>
+                    <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
+                      {parts.length ? parts.join(" · ") : "Nothing added yet"}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </AppShell>
   );
 }

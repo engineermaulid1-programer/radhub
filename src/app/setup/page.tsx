@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Logo from "@/components/ui/Logo";
 import { getProfile } from "@/server/session";
 import { setupAction } from "./actions";
 
@@ -44,9 +45,7 @@ function Choice({
   );
 }
 
-export default async function SetupPage({
-  searchParams,
-}: PageProps<"/setup">) {
+export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
   const profile = await getProfile();
   if (!profile) redirect("/register");
 
@@ -60,7 +59,7 @@ export default async function SetupPage({
   return (
     <main className="flex min-h-dvh flex-col bg-[var(--soft)] px-5 py-8 lg:items-center lg:justify-center">
       <div className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] lg:p-10">
-        <p className="font-serif text-xl font-bold">RADHUB</p>
+        <Logo />
         <p className="mt-6 text-xs font-bold uppercase tracking-wider">
           Step 2 of 2
         </p>

@@ -6,6 +6,8 @@ import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
 import { isExternal, signedUrl } from "@/server/storage";
 
+const levels = ["Certificate", "Diploma", "Degree"];
+
 // Sehemu zinazoruhusiwa kwenye anwani (/academics/notes n.k.).
 const kinds: Record<string, { db: string; label: string; icon: IconName }> = {
   notes: { db: "notes", label: "Notes", icon: "book" },
@@ -26,8 +28,10 @@ type Item = Row & { locked: boolean; href: string };
 
 export default async function KindPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ kind: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { kind } = await params;
   const section = kinds[kind];
@@ -35,7 +39,15 @@ export default async function KindPage({
 
   const profile = await getProfile();
   if (!profile) redirect("/login");
-  if (!profile.level || !profile.year) redirect("/academics");
+
+  // Level inayotazamwa: kutoka ?level=, au ya mtumiaji, vinginevyo Certificate.
+  const sp = await searchParams;
+  const wanted = typeof sp.level === "string" ? sp.level : "";
+  const activeLevel = levels.includes(wanted)
+    ? wanted
+    : levels.includes(profile.level ?? "")
+      ? (profile.level as string)
+      : "Certificate";
 
   const sql = db();
   const rows = (await sql`
@@ -45,12 +57,11 @@ export default async function KindPage({
     JOIN subjects s ON s.id = m.subject_id
     LEFT JOIN users u ON u.id = m.uploaded_by
     WHERE m.kind = ${section.db}
-      AND s.level = ${profile.level}
-      AND (s.year = ${profile.year} OR s.year IS NULL)
+      AND s.level = ${activeLevel}
     ORDER BY s.name, m.created_at DESC
   `) as Row[];
 
-  // Tengeneza link ya kufungua kila kipande.
+  // Tengeneza link ya kufungua kila kipande. Premium inafungua vyote.
   const items: Item[] = await Promise.all(
     rows.map(async (row) => {
       const locked = row.is_premium && !profile.premium;
@@ -95,9 +106,7 @@ export default async function KindPage({
           {item.title}
         </strong>
         <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
-          {item.locked
-            ? "Premium"
-            : (item.uploaded_by ?? "RADHUB")}
+          {item.locked ? "Premium" : (item.uploaded_by ?? "RADHUB")}
         </span>
       </>
     );
@@ -125,16 +134,17 @@ export default async function KindPage({
 
   return (
     <AppShell active="academics" fullName={profile.fullName}>
-      <Link href="/academics" className="flex h-9 items-center text-sm font-bold">
+      <Link
+        href={`/academics?level=${activeLevel}`}
+        className="flex h-9 items-center text-sm font-bold"
+      >
         &lsaquo; Academics
       </Link>
       <h1 className="mt-1 flex items-center gap-3 text-2xl font-bold lg:text-3xl">
         <Icon name={section.icon} size={26} />
         {section.label}
       </h1>
-      <p className="mt-1.5">
-        {profile.level}, {profile.year}
-      </p>
+      <p className="mt-1.5">{activeLevel}</p>
 
       {subjects.length === 0 ? (
         <p className="mt-5 rounded-2xl bg-white p-6 text-center shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]">
