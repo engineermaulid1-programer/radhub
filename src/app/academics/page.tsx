@@ -4,7 +4,13 @@ import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
-import { levels, programYears, pickLevel, pickYear } from "@/lib/programs";
+import {
+  levels,
+  programYears,
+  pickLevel,
+  pickYear,
+  ntaLevel,
+} from "@/lib/programs";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -100,9 +106,16 @@ export default async function AcademicsPage({
       </div>
 
       {/* Hatua 2: Mwaka */}
-      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
-        Year
-      </p>
+      <div className="mt-5 flex items-center gap-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
+          Year
+        </p>
+        {ntaLevel(activeLevel, activeYear) ? (
+          <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
+            {ntaLevel(activeLevel, activeYear)}
+          </span>
+        ) : null}
+      </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {years.map((yr) => {
           const on = yr === activeYear;
@@ -182,8 +195,13 @@ export default async function AcademicsPage({
       {/* Masomo ya level + mwaka */}
       <section className="mt-8">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="text-lg font-bold">
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             {activeLevel} · {activeYear}
+            {ntaLevel(activeLevel, activeYear) ? (
+              <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand)]">
+                {ntaLevel(activeLevel, activeYear)}
+              </span>
+            ) : null}
           </h2>
           {subjects.length ? (
             <span className="text-sm">
@@ -199,7 +217,7 @@ export default async function AcademicsPage({
           </p>
         ) : (
           <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {subjects.map((subject) => {
+            {subjects.map((subject, i) => {
               const plural = (n: number, word: string) =>
                 `${n} ${word}${n === 1 ? "" : "s"}`;
               const parts = [
@@ -219,8 +237,8 @@ export default async function AcademicsPage({
                       className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
                       style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
                     />
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                      <Icon name="book" size={20} />
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-lg font-bold text-white">
+                      {i + 1}
                     </span>
                     <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
                       {subject.name}
