@@ -33,7 +33,7 @@ function uuid(formData: FormData, key: string) {
   return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
 
-// Ongeza somo: level, year (au "All years"), na jina.
+// Ongeza somo: level, year (au "All years"), jina na code.
 async function addSubjectAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -42,10 +42,11 @@ async function addSubjectAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim().slice(0, 120);
   if (!isLevel(level) || name.length < 2) return;
   const year = allYears.includes(yearRaw) ? yearRaw : null;
+  const code = String(formData.get("code") ?? "").trim().slice(0, 20) || null;
   const sql = db();
   await sql`
-    INSERT INTO subjects (level, year, name)
-    VALUES (${level}, ${year}, ${name})
+    INSERT INTO subjects (level, year, name, code)
+    VALUES (${level}, ${year}, ${name}, ${code})
   `;
   revalidatePath("/admin/academics");
 }
@@ -126,11 +127,24 @@ async function deleteSubjectAction(formData: FormData) {
   revalidatePath("/admin/academics");
 }
 
+// Weka/badilisha course code ya somo.
+async function setCodeAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+  const id = uuid(formData, "id");
+  if (!id) return;
+  const code = String(formData.get("code") ?? "").trim().slice(0, 20) || null;
+  const sql = db();
+  await sql`UPDATE subjects SET code = ${code} WHERE id = ${id}::uuid`;
+  revalidatePath("/admin/academics");
+}
+
 type Row = {
   id: string;
   level: string;
   year: string | null;
   name: string;
+  code: string | null;
   material_id: string | null;
   kind: string | null;
   title: string | null;
@@ -144,6 +158,7 @@ type Subject = {
   level: string;
   year: string | null;
   name: string;
+  code: string | null;
   items: Row[];
 };
 
@@ -158,7 +173,7 @@ export default async function AdminAcademicsPage({
 
   const sql = db();
   const rows = (await sql`
-    SELECT s.id, s.level, s.year, s.name,
+    SELECT s.id, s.level, s.year, s.name, s.code,
            m.id AS material_id, m.kind, m.title, m.url, m.is_premium,
            u.full_name AS uploaded_by_name
     FROM subjects s
@@ -176,6 +191,7 @@ export default async function AdminAcademicsPage({
         level: row.level,
         year: row.year,
         name: row.name,
+        code: row.code,
         items: [],
       });
     }
@@ -275,7 +291,15 @@ export default async function AdminAcademicsPage({
                 Subject name
                 <input
                   name="name"
-                  placeholder="e.g. Anatomy, Physiology and Pathology"
+                  placeholder="e.g. Radiographic Technique I"
+                  className={`${inputStyle} font-normal`}
+                />
+              </label>
+              <label className={label}>
+                Course code (optional)
+                <input
+                  name="code"
+                  placeholder="e.g. CRT04101"
                   className={`${inputStyle} font-normal`}
                 />
               </label>
@@ -324,6 +348,7 @@ export default async function AdminAcademicsPage({
                                   <span
                                     className={`text-xs ${on ? "text-white/70" : "text-[var(--brand)]/60"}`}
                                   >
+                                    {s.code ? `${s.code} · ` : ""}
                                     {s.year ?? "All years"}
                                   </span>
                                 </span>
@@ -393,6 +418,24 @@ export default async function AdminAcademicsPage({
                     </button>
                   </form>
                 </div>
+                <form action={setCodeAction} className="mt-3 flex items-end gap-2">
+                  <input type="hidden" name="id" value={selected.id} />
+                  <label className="flex flex-1 flex-col gap-1 text-xs font-bold">
+                    Course code
+                    <input
+                      name="code"
+                      defaultValue={selected.code ?? ""}
+                      placeholder="e.g. CRT04101"
+                      className={`${inputStyle} font-normal`}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="h-11 shrink-0 rounded-xl border border-[var(--line)] px-4 text-sm font-bold"
+                  >
+                    Save
+                  </button>
+                </form>
               </section>
 
               {/* Ongeza material kwenye somo hili */}

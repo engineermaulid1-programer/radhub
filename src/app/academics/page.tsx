@@ -24,6 +24,7 @@ const sections: { slug: string; db: string; label: string; icon: IconName }[] = 
 type SubjectRow = {
   id: string;
   name: string;
+  code: string | null;
   notes: number;
   papers: number;
   books: number;
@@ -62,7 +63,7 @@ export default async function AcademicsPage({
   );
 
   const subjects = (await sql`
-    SELECT s.id, s.name,
+    SELECT s.id, s.name, s.code,
       count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
       count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
       count(*) FILTER (WHERE m.kind = 'book')::int AS books
@@ -70,7 +71,7 @@ export default async function AcademicsPage({
     LEFT JOIN materials m ON m.subject_id = s.id
     WHERE s.level = ${activeLevel}
       AND (s.year = ${activeYear} OR s.year IS NULL)
-    GROUP BY s.id, s.name
+    GROUP BY s.id, s.name, s.code
     ORDER BY s.name
   `) as SubjectRow[];
 
@@ -235,8 +236,14 @@ export default async function AcademicsPage({
                       className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
                       style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
                     />
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-lg font-bold text-white">
-                      {i + 1}
+                    <span className="flex items-center gap-2">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
+                        <Icon name="book" size={20} />
+                      </span>
+                      <span className="rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
+                        Module {i + 1}
+                        {subject.code ? ` \u00b7 ${subject.code}` : ""}
+                      </span>
                     </span>
                     <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
                       {subject.name}
