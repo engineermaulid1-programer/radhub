@@ -101,6 +101,20 @@ async function deleteMaterialAction(formData: FormData) {
   revalidatePath("/admin/academics");
 }
 
+// Geuza material kati ya Free na Premium (hata baada ya kupakia).
+async function togglePremiumAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+  const id = uuid(formData, "id");
+  if (!id) return;
+  const sql = db();
+  await sql`
+    UPDATE materials SET is_premium = NOT COALESCE(is_premium, false)
+    WHERE id = ${id}::uuid
+  `;
+  revalidatePath("/admin/academics");
+}
+
 async function deleteSubjectAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -420,7 +434,7 @@ export default async function AdminAcademicsPage({
                     Title
                     <input
                       name="title"
-                      placeholder="e.g. Chapter 1 notes"
+                      placeholder="e.g. Pathology CAT 2 (2019)"
                       className={`${inputStyle} font-normal`}
                     />
                   </label>
@@ -478,6 +492,19 @@ export default async function AdminAcademicsPage({
                               : ""}
                           </span>
                         </span>
+                        <form action={togglePremiumAction}>
+                          <input
+                            type="hidden"
+                            name="id"
+                            value={m.material_id ?? ""}
+                          />
+                          <button
+                            type="submit"
+                            className="whitespace-nowrap rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]"
+                          >
+                            {m.is_premium ? "Make Free" : "Make Premium"}
+                          </button>
+                        </form>
                         <a
                           href={openLinks[m.material_id ?? ""] ?? "#"}
                           target="_blank"
