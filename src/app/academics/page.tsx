@@ -4,11 +4,10 @@ import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { levels, programYears, pickLevel, pickYear } from "@/lib/programs";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
-
-const levels = ["Certificate", "Diploma", "Degree"];
 
 // Sehemu tatu za Academics.
 const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
@@ -20,7 +19,6 @@ const sections: { slug: string; db: string; label: string; icon: IconName }[] = 
 type SubjectRow = {
   id: string;
   name: string;
-  year: string | null;
   notes: number;
   papers: number;
   books: number;
@@ -34,15 +32,16 @@ export default async function AcademicsPage({
   const profile = await getProfile();
   if (!profile) redirect("/login");
 
-  // Level inayotazamwa: kutoka kwenye anwani (?level=), au level ya mtumiaji,
-  // vinginevyo Certificate. Mtu anaweza kuona level yoyote.
   const params = await searchParams;
-  const wanted = typeof params.level === "string" ? params.level : "";
-  const activeLevel = levels.includes(wanted)
-    ? wanted
-    : levels.includes(profile.level ?? "")
-      ? (profile.level as string)
-      : "Certificate";
+  const wantedLevel = typeof params.level === "string" ? params.level : "";
+  const wantedYear = typeof params.year === "string" ? params.year : "";
+  const activeLevel = pickLevel(wantedLevel, profile.level);
+  const activeYear = pickYear(activeLevel, wantedYear, profile.year);
+  const years = programYears[activeLevel] ?? [];
+
+  // Link ya kuhifadhi level + mwaka.
+  const to = (path: string) =>
+    `${path}?level=${encodeURIComponent(activeLevel)}&year=${encodeURIComponent(activeYear)}`;
 
   const sql = db();
   const kindRows = await sql`
@@ -50,6 +49,7 @@ export default async function AcademicsPage({
     FROM materials m
     JOIN subjects s ON s.id = m.subject_id
     WHERE s.level = ${activeLevel}
+      AND (s.year = ${activeYear} OR s.year IS NULL)
     GROUP BY m.kind
   `;
   const counts: Record<string, number> = Object.fromEntries(
@@ -57,15 +57,16 @@ export default async function AcademicsPage({
   );
 
   const subjects = (await sql`
-    SELECT s.id, s.name, s.year,
+    SELECT s.id, s.name,
       count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
       count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
       count(*) FILTER (WHERE m.kind = 'book')::int AS books
     FROM subjects s
     LEFT JOIN materials m ON m.subject_id = s.id
     WHERE s.level = ${activeLevel}
-    GROUP BY s.id, s.name, s.year
-    ORDER BY s.year NULLS FIRST, s.name
+      AND (s.year = ${activeYear} OR s.year IS NULL)
+    GROUP BY s.id, s.name
+    ORDER BY s.name
   `) as SubjectRow[];
 
   const total = (slug: string) => counts[slug] ?? 0;
@@ -73,19 +74,20 @@ export default async function AcademicsPage({
   return (
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
-      <p className="mt-1.5">
-        Pick a level, then open its notes, past papers and books.
-      </p>
+      <p className="mt-1.5">Choose your programme and year.</p>
 
-      {/* Tabs za level */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Hatua 1: Level */}
+      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]/60">
+        Programme
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
         {levels.map((lv) => {
           const on = lv === activeLevel;
           return (
             <Link
               key={lv}
-              href={`/academics?level=${lv}`}
-              className={`flex h-10 items-center rounded-full px-4 text-sm font-bold ${
+              href={`/academics?level=${encodeURIComponent(lv)}`}
+              className={`flex h-11 items-center rounded-xl px-5 text-sm font-bold ${
                 on
                   ? "bg-[var(--brand)] text-white"
                   : "border border-[var(--line)] bg-white text-[var(--brand)]"
@@ -97,34 +99,56 @@ export default async function AcademicsPage({
         })}
       </div>
 
+      {/* Hatua 2: Mwaka */}
+      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]/60">
+        Year
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {years.map((yr) => {
+          const on = yr === activeYear;
+          return (
+            <Link
+              key={yr}
+              href={`/academics?level=${encodeURIComponent(activeLevel)}&year=${encodeURIComponent(yr)}`}
+              className={`flex h-10 items-center rounded-full px-4 text-sm font-bold ${
+                on
+                  ? "bg-[var(--accent)] text-[var(--brand)]"
+                  : "border border-[var(--line)] bg-white text-[var(--brand)]"
+              }`}
+            >
+              {yr}
+            </Link>
+          );
+        })}
+      </div>
+
       {/* Hamasa ya premium kwa wasio na premium */}
       {profile.premium ? null : (
         <Link
           href="/soon?name=premium"
-          className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
+          className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
         >
           <span>
             <strong className="block">Unlock everything with Premium</strong>
             <span className="text-sm">
               One payment opens every note, past paper and book — across all
-              levels, from Certificate to Degree.
+              programmes and years.
             </span>
           </span>
           <Icon name="arrow" />
         </Link>
       )}
 
-      {/* Sehemu tatu, sambamba kila mahali */}
-      <div className="mt-5 grid grid-cols-3 gap-3 md:gap-4">
+      {/* Sehemu tatu */}
+      <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
         {sections.map((section) => {
           const n = total(section.db);
           return (
             <Link
               key={section.slug}
-              href={`/academics/${section.slug}?level=${activeLevel}`}
+              href={to(`/academics/${section.slug}`)}
               className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30 hover:shadow-[0_4px_8px_rgb(11_79_108/0.12),0_16px_36px_rgb(11_79_108/0.12)] md:p-5"
             >
-              {/* nakshi: alama kubwa iliyofifia nyuma */}
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -bottom-4 -right-3 text-[var(--brand)] opacity-[0.06] transition group-hover:opacity-[0.1]"
@@ -155,10 +179,12 @@ export default async function AcademicsPage({
         })}
       </div>
 
-      {/* Masomo ya level iliyochaguliwa */}
+      {/* Masomo ya level + mwaka */}
       <section className="mt-8">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="text-lg font-bold">{activeLevel} subjects</h2>
+          <h2 className="text-lg font-bold">
+            {activeLevel} · {activeYear}
+          </h2>
           {subjects.length ? (
             <span className="text-sm">
               {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
@@ -168,8 +194,8 @@ export default async function AcademicsPage({
 
         {subjects.length === 0 ? (
           <p className={`${card} mt-3 p-6 text-center`}>
-            No subjects yet for {activeLevel}. New materials are added here as
-            they become available.
+            No subjects yet for {activeLevel} {activeYear}. New materials are
+            added here as they become available.
           </p>
         ) : (
           <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -184,11 +210,10 @@ export default async function AcademicsPage({
               return (
                 <li key={subject.id}>
                   <Link
-                    href={`/academics/notes?level=${activeLevel}`}
+                    href={to("/academics/notes")}
                     aria-label={`Open ${subject.name}`}
                     className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
                   >
-                    {/* nakshi: pembe iliyokunjwa juu kulia */}
                     <span
                       aria-hidden="true"
                       className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
@@ -197,12 +222,9 @@ export default async function AcademicsPage({
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
                       <Icon name="book" size={20} />
                     </span>
-                    <strong className="mt-3 line-clamp-2 text-sm leading-snug">
+                    <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
                       {subject.name}
                     </strong>
-                    <span className="mt-0.5 text-xs text-[var(--brand)]/60">
-                      {subject.year ?? "All years"}
-                    </span>
                     <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
                       {parts.length ? parts.join(" · ") : "Nothing added yet"}
                     </span>
@@ -215,4 +237,4 @@ export default async function AcademicsPage({
       </section>
     </AppShell>
   );
-} 
+}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
+import { levels } from "@/lib/programs";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
@@ -11,6 +12,7 @@ const inputStyle =
   "h-11 rounded-xl border border-[var(--line)] bg-white px-3 text-sm text-[var(--brand)] outline-none focus:border-[var(--brand)]";
 const smallButton = "h-9 whitespace-nowrap rounded-lg px-3 text-xs font-bold";
 
+// Vichujio vyote vya ukurasa huu. Kuongeza chaguo: ongeza mstari mmoja.
 const periods = [
   { id: "1", label: "24 hours" },
   { id: "7", label: "7 days" },
@@ -26,9 +28,8 @@ const plans = [
   { id: "paid", label: "Paid" },
   { id: "unpaid", label: "Not paid" },
 ];
-const levels = ["Certificate", "Diploma", "Degree"];
 
-function pick(value: unknown, allowed: string[], fallback: string) {
+function pick(value: unknown, allowed: readonly string[], fallback: string) {
   return typeof value === "string" && allowed.includes(value)
     ? value
     : fallback;
@@ -44,6 +45,8 @@ function formatDate(value: unknown) {
   });
 }
 
+// "Online now", "25 min ago", "3 hours ago", "Yesterday", "5 days ago", au tarehe.
+// Dakika zinahesabiwa na database, ili saa ya server isilete tofauti.
 function lastSeen(minutes: number | null, value: unknown) {
   if (minutes === null) return "Never opened";
   if (minutes < 15) return "Online now";
@@ -56,6 +59,7 @@ function lastSeen(minutes: number | null, value: unknown) {
   return formatDate(value);
 }
 
+// Kila kitendo cha admin kinakagua upya kwamba aliyeingia ni ADMIN.
 async function requireAdmin() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
@@ -68,6 +72,7 @@ function studentId(formData: FormData) {
   return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
 }
 
+// Mwanafunzi amelipa: mwongezee siku 30 za Premium.
 async function markPaidAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -83,6 +88,7 @@ async function markPaidAction(formData: FormData) {
   revalidatePath("/admin");
 }
 
+// Ondoa Premium (mfano: uliweka kwa makosa).
 async function removePaidAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -120,6 +126,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const like = `%${q}%`;
   const period = periods.find((item) => item.id === days)?.label ?? "7 days";
 
+  // ACTIVE = amefungua RADHUB ndani ya kipindi kilichochaguliwa.
+  // INACTIVE = hajafungua ndani ya kipindi hicho, au hajawahi kufungua.
   const sql = db();
   const [stats] = await sql`
     SELECT

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Logo from "@/components/ui/Logo";
 import { getProfile } from "@/server/session";
 import { setupAction } from "./actions";
+import { levels, allYears } from "@/lib/programs";
 
 // Vyuo vinavyofundisha radiography. Kuongeza chuo: ongeza mstari mmoja hapa.
 const institutions = [
@@ -9,9 +10,6 @@ const institutions = [
   "Catholic University of Health and Allied Sciences (CUHAS)",
   "City College of Health and Allied Sciences",
 ];
-
-const levels = ["Certificate", "Diploma", "Degree"];
-const years = ["Year 1", "Year 2", "Year 3", "Year 4"];
 
 const errors: Record<string, string> = {
   institution: "Choose your institution, or type its name.",
@@ -64,9 +62,6 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
           Step 2 of 2
         </p>
         <h1 className="mt-1 text-3xl font-bold">Almost done, {firstName}</h1>
-        <p className="mt-1.5">
-          Tell us where you study. You can change this later.
-        </p>
 
         {message ? (
           <p
@@ -95,16 +90,13 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
                 </option>
               ))}
             </select>
-            <label htmlFor="institutionOther" className="mt-1 text-sm">
-              Not on the list? Type its name here.
-            </label>
             <input
               id="institutionOther"
               name="institutionOther"
               type="text"
               maxLength={120}
               defaultValue={inList ? "" : saved}
-              placeholder="Name of your college or university"
+              placeholder="Or type it here"
               className={inputStyle}
             />
           </div>
@@ -126,7 +118,7 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm font-bold">Year of study</legend>
             <div className="flex gap-2">
-              {years.map((value) => (
+              {allYears.map((value) => (
                 <Choice
                   key={value}
                   name="year"
