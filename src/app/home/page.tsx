@@ -41,19 +41,21 @@ export default async function HomePage() {
           {initial}
         </span>
         <div className="min-w-0">
-          <p className="text-sm text-[var(--brand)]/60">Welcome back</p>
+          <p className="text-sm font-semibold text-[var(--brand)]">
+            Welcome back
+          </p>
           <h1 className="text-2xl font-bold leading-tight lg:text-3xl">
             Hello, {firstName}
           </h1>
           {profile.institution ? (
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--brand)]/70">
+            <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--soft)] px-2.5 py-1 text-xs font-bold text-[var(--brand)]">
               <Icon name="library" size={14} />
               <span className="truncate">{profile.institution}</span>
-            </p>
+            </span>
           ) : (
             <Link
               href="/setup"
-              className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand)] underline"
+              className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-bold text-[var(--brand)]"
             >
               <Icon name="library" size={14} />
               Add your institution
@@ -80,7 +82,7 @@ export default async function HomePage() {
           <h2 className="mt-4 text-2xl font-bold leading-tight lg:text-3xl">
             Your radiography notes and past papers, in one place.
           </h2>
-          <p className="mt-3 leading-relaxed text-white/85">
+          <p className="mt-3 leading-relaxed text-white">
             Notes, past papers and books for Diploma and Degree — study
             anything, any year, anytime.
           </p>
