@@ -12,6 +12,17 @@ export const programYears: Record<string, string[]> = {
 // Miaka yote (kwa fomu za admin na setup).
 export const allYears = ["Year 1", "Year 2", "Year 3", "Year 4"];
 
+// NTA level kwa kila mwaka wa Diploma (Degree haina).
+export function ntaLevel(level: string, year: string): string | null {
+  if (level !== "Diploma") return null;
+  const map: Record<string, string> = {
+    "Year 1": "NTA Level 4",
+    "Year 2": "NTA Level 5",
+    "Year 3": "NTA Level 6",
+  };
+  return map[year] ?? null;
+}
+
 // Je, hili ni jina sahihi la level?
 export function isLevel(value: string): boolean {
   return (levels as readonly string[]).includes(value);
