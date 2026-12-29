@@ -17,8 +17,8 @@ const pill = "flex h-9 items-center rounded-full px-4 text-sm font-bold";
 
 const kinds = [
   { id: "notes", label: "Notes" },
-  { id: "past_paper", label: "Past paper" },
-  { id: "book", label: "Book" },
+  { id: "past_paper", label: "Past papers" },
+  { id: "book", label: "Books" },
 ];
 
 async function requireAdmin() {
@@ -206,6 +206,7 @@ export default async function AdminAcademicsPage({
       (l) => !isLevel(l),
     ),
   ];
+  const yearOrder = [...allYears, "All years"];
 
   // Somo lililochaguliwa (kutoka kwenye anwani ?s=...).
   const selected = subjectList.find((s) => s.id === wanted) ?? null;
@@ -312,7 +313,7 @@ export default async function AdminAcademicsPage({
             </form>
           </section>
 
-          {/* Orodha ya masomo, kwa level */}
+          {/* Orodha ya masomo: Level -> Year, inayoweza ku-scroll */}
           <section className={`${card} p-5`}>
             <h2 className="text-lg font-bold">
               Subjects ({subjectList.length})
@@ -320,54 +321,70 @@ export default async function AdminAcademicsPage({
             {subjectList.length === 0 ? (
               <p className="mt-3 text-sm">No subjects yet. Add one above.</p>
             ) : (
-              <div className="mt-3 flex flex-col gap-5">
-                {levelOrder.map((lv) => (
-                  <div key={lv}>
-                    <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
-                      {lv}
-                    </p>
-                    <ul className="flex flex-col gap-2">
-                      {subjectList
-                        .filter((s) => s.level === lv)
-                        .map((s) => {
-                          const on = s.id === selected?.id;
-                          return (
-                            <li key={s.id}>
-                              <Link
-                                href={`/admin/academics?s=${s.id}`}
-                                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
-                                  on
-                                    ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                                    : "border-[var(--line)] bg-white text-[var(--brand)] hover:border-[var(--brand)]/30"
-                                }`}
-                              >
-                                <span className="min-w-0">
-                                  <strong className="block truncate">
-                                    {s.name}
-                                  </strong>
-                                  <span
-                                    className={`text-xs ${on ? "text-white/70" : "text-[var(--brand)]/60"}`}
-                                  >
-                                    {s.code ? `${s.code} · ` : ""}
-                                    {s.year ?? "All years"}
-                                  </span>
-                                </span>
-                                <span
-                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                                    on
-                                      ? "bg-white/20 text-white"
-                                      : "bg-[var(--soft)] text-[var(--brand)]"
-                                  }`}
-                                >
-                                  {s.items.length}
-                                </span>
-                              </Link>
-                            </li>
-                          );
-                        })}
-                    </ul>
-                  </div>
-                ))}
+              <div className="mt-3 flex max-h-[26rem] flex-col gap-5 overflow-y-auto pr-1">
+                {levelOrder.map((lv) => {
+                  const inLevel = subjectList.filter((s) => s.level === lv);
+                  const yrs = yearOrder.filter((y) =>
+                    inLevel.some((s) => (s.year ?? "All years") === y),
+                  );
+                  return (
+                    <div key={lv}>
+                      <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
+                        {lv}
+                      </p>
+                      <div className="flex flex-col gap-3">
+                        {yrs.map((yr) => (
+                          <div key={yr}>
+                            <p className="pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--brand)]">
+                              {yr}
+                            </p>
+                            <ul className="flex flex-col gap-2">
+                              {inLevel
+                                .filter((s) => (s.year ?? "All years") === yr)
+                                .map((s) => {
+                                  const on = s.id === selected?.id;
+                                  return (
+                                    <li key={s.id}>
+                                      <Link
+                                        href={`/admin/academics?s=${s.id}`}
+                                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
+                                          on
+                                            ? "border-[var(--brand)] bg-[var(--brand)] text-white"
+                                            : "border-[var(--line)] bg-white text-[var(--brand)] hover:border-[var(--brand)]/30"
+                                        }`}
+                                      >
+                                        <span className="min-w-0">
+                                          <strong className="block truncate">
+                                            {s.name}
+                                          </strong>
+                                          {s.code ? (
+                                            <span
+                                              className={`text-xs ${on ? "text-white" : "text-[var(--brand)]"}`}
+                                            >
+                                              {s.code}
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        <span
+                                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                            on
+                                              ? "bg-white/20 text-white"
+                                              : "bg-[var(--soft)] text-[var(--brand)]"
+                                          }`}
+                                        >
+                                          {s.items.length}
+                                        </span>
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -507,7 +524,7 @@ export default async function AdminAcademicsPage({
                 </form>
               </section>
 
-              {/* Orodha ya materials za somo hili */}
+              {/* Materials: Notes na Past papers kila kimoja na sehemu yake */}
               <section className={`${card} p-5`}>
                 <h3 className="font-bold">
                   Materials ({selected.items.length})
@@ -517,62 +534,76 @@ export default async function AdminAcademicsPage({
                     No materials yet. Add the first one above.
                   </p>
                 ) : (
-                  <ul className="mt-3 flex flex-col gap-2">
-                    {selected.items.map((m) => (
-                      <li
-                        key={m.material_id}
-                        className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
-                      >
-                        <span className="min-w-0 flex-1">
-                          <strong className="block truncate text-sm">
-                            {m.title}
-                          </strong>
-                          <span className="text-xs text-[var(--brand)]/70">
-                            {kinds.find((k) => k.id === m.kind)?.label}
-                            {m.is_premium ? " · Premium" : " · Free"}
-                            {m.uploaded_by_name
-                              ? ` · Added by ${m.uploaded_by_name}`
-                              : ""}
-                          </span>
-                        </span>
-                        <form action={togglePremiumAction}>
-                          <input
-                            type="hidden"
-                            name="id"
-                            value={m.material_id ?? ""}
-                          />
-                          <button
-                            type="submit"
-                            className="whitespace-nowrap rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]"
-                          >
-                            {m.is_premium ? "Make Free" : "Make Premium"}
-                          </button>
-                        </form>
-                        <a
-                          href={openLinks[m.material_id ?? ""] ?? "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-bold underline"
-                        >
-                          Open
-                        </a>
-                        <form action={deleteMaterialAction}>
-                          <input
-                            type="hidden"
-                            name="id"
-                            value={m.material_id ?? ""}
-                          />
-                          <button
-                            type="submit"
-                            aria-label="Delete material"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-white"
-                          >
-                            <Icon name="trash" size={14} />
-                          </button>
-                        </form>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-3 flex flex-col gap-5">
+                    {kinds.map((k) => {
+                      const list = selected.items.filter(
+                        (m) => m.kind === k.id,
+                      );
+                      if (!list.length) return null;
+                      return (
+                        <div key={k.id}>
+                          <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
+                            {k.label} ({list.length})
+                          </p>
+                          <ul className="flex flex-col gap-2">
+                            {list.map((m) => (
+                              <li
+                                key={m.material_id}
+                                className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <strong className="block truncate text-sm">
+                                    {m.title}
+                                  </strong>
+                                  <span className="text-xs text-[var(--brand)]/70">
+                                    {m.is_premium ? "Premium" : "Free"}
+                                    {m.uploaded_by_name
+                                      ? ` · Added by ${m.uploaded_by_name}`
+                                      : ""}
+                                  </span>
+                                </span>
+                                <form action={togglePremiumAction}>
+                                  <input
+                                    type="hidden"
+                                    name="id"
+                                    value={m.material_id ?? ""}
+                                  />
+                                  <button
+                                    type="submit"
+                                    className="whitespace-nowrap rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]"
+                                  >
+                                    {m.is_premium ? "Make Free" : "Make Premium"}
+                                  </button>
+                                </form>
+                                <a
+                                  href={openLinks[m.material_id ?? ""] ?? "#"}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs font-bold underline"
+                                >
+                                  Open
+                                </a>
+                                <form action={deleteMaterialAction}>
+                                  <input
+                                    type="hidden"
+                                    name="id"
+                                    value={m.material_id ?? ""}
+                                  />
+                                  <button
+                                    type="submit"
+                                    aria-label="Delete material"
+                                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-white"
+                                  >
+                                    <Icon name="trash" size={14} />
+                                  </button>
+                                </form>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </section>
             </div>
