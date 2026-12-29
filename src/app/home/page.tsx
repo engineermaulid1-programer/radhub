@@ -28,29 +28,45 @@ export default async function HomePage() {
   if (!profile) redirect("/register");
 
   const firstName = profile.fullName.split(" ")[0];
+  const initial = profile.fullName.charAt(0).toUpperCase();
   const profileDone = Boolean(
     profile.institution && profile.level && profile.year,
   );
 
-  const facts = [
-    { label: "Level", value: profile.level ?? "Not set" },
-    { label: "Year of study", value: profile.year ?? "Not set" },
-    { label: "Plan", value: "Free" },
-  ];
-
   return (
     <AppShell active="home" fullName={profile.fullName}>
-      {/* Salamu */}
-      <div>
-        <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
-        <p className="mt-1 text-[var(--brand)]/70">Welcome to RADHUB</p>
+      {/* Salamu: avatar + jina + chuo */}
+      <div className="flex items-center gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand)] font-serif text-2xl font-bold text-white">
+          {initial}
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm text-[var(--brand)]/60">Welcome back</p>
+          <h1 className="text-2xl font-bold leading-tight lg:text-3xl">
+            Hello, {firstName}
+          </h1>
+          {profile.institution ? (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--brand)]/70">
+              <Icon name="library" size={14} />
+              <span className="truncate">{profile.institution}</span>
+            </p>
+          ) : (
+            <Link
+              href="/setup"
+              className="mt-0.5 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand)] underline"
+            >
+              <Icon name="library" size={14} />
+              Add your institution
+            </Link>
+          )}
+        </div>
       </div>
 
-      {/* Bango kuu */}
+      {/* Box ya teal: ujumbe wa kuvutia + vitufe */}
       <section className="relative mt-5 overflow-hidden rounded-3xl bg-[var(--brand)] p-6 text-white lg:p-10">
         <span
           aria-hidden="true"
-          className="absolute -right-16 -top-16 h-64 w-64 rounded-full border-[28px] border-white/10"
+          className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[28px] border-white/10"
         />
         <span
           aria-hidden="true"
@@ -65,8 +81,8 @@ export default async function HomePage() {
             Your radiography notes and past papers, in one place.
           </h2>
           <p className="mt-3 leading-relaxed text-white/85">
-            We are adding materials now. You joined early, so you will see them
-            here first.
+            Notes, past papers and books for Diploma and Degree — study
+            anything, any year, anytime.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
@@ -85,20 +101,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Taarifa fupi za mwanafunzi */}
-      <dl
-        className={`${card} mt-5 grid grid-cols-3 divide-x divide-[var(--line)]`}
-      >
-        {facts.map((fact) => (
-          <div key={fact.label} className="px-3 py-4 text-center lg:py-5">
-            <dt className="text-xs lg:text-sm">{fact.label}</dt>
-            <dd className="mt-1 font-serif text-lg font-bold lg:text-xl">
-              {fact.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
 
       {profileDone ? null : (
         <Link
