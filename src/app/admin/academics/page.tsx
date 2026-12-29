@@ -1,258 +1,514 @@
 import Link from "next/link";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
-import Icon, { type IconName } from "@/components/ui/Icon";
+import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
-import {
-  levels,
-  programYears,
-  pickLevel,
-  pickYear,
-  ntaLevel,
-} from "@/lib/programs";
+import { isExternal, signedUrl, uploadPdf } from "@/server/storage";
+import { levels, allYears, isLevel } from "@/lib/programs";
 
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
+const inputStyle =
+  "h-11 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-sm text-[var(--brand)] outline-none focus:border-[var(--brand)]";
+const label = "flex flex-col gap-1 text-xs font-bold";
+const pill = "flex h-9 items-center rounded-full px-4 text-sm font-bold";
 
-// Sehemu tatu za Academics.
-const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
-  { slug: "notes", db: "notes", label: "Notes", icon: "book" },
-  { slug: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
-  { slug: "books", db: "book", label: "Books", icon: "library" },
+const kinds = [
+  { id: "notes", label: "Notes" },
+  { id: "past_paper", label: "Past paper" },
+  { id: "book", label: "Book" },
 ];
 
-type SubjectRow = {
+async function requireAdmin() {
+  const profile = await getProfile();
+  if (!profile) redirect("/login");
+  if (profile.role !== "ADMIN") redirect("/home");
+  return profile;
+}
+
+function uuid(formData: FormData, key: string) {
+  const id = String(formData.get(key) ?? "");
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+// Ongeza somo: level, year (au "All years"), na jina.
+async function addSubjectAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+  const level = String(formData.get("level") ?? "");
+  const yearRaw = String(formData.get("year") ?? "");
+  const name = String(formData.get("name") ?? "").trim().slice(0, 120);
+  if (!isLevel(level) || name.length < 2) return;
+  const year = allYears.includes(yearRaw) ? yearRaw : null;
+  const sql = db();
+  await sql`
+    INSERT INTO subjects (level, year, name)
+    VALUES (${level}, ${year}, ${name})
+  `;
+  revalidatePath("/admin/academics");
+}
+
+// Ukubwa wa juu wa faili: MB 15.
+const MAX_FILE = 15 * 1024 * 1024;
+
+// Ongeza maudhui kwenye somo lililochaguliwa. Upload PDF au bandika link.
+async function addMaterialAction(formData: FormData) {
+  "use server";
+  const admin = await requireAdmin();
+  const subjectId = uuid(formData, "subject_id");
+  const kind = String(formData.get("kind") ?? "");
+  const title = String(formData.get("title") ?? "").trim().slice(0, 160);
+  const urlInput = String(formData.get("url") ?? "").trim().slice(0, 500);
+  const file = formData.get("file");
+  const isPremium = Boolean(formData.get("is_premium"));
+
+  if (!subjectId) return;
+  if (!kinds.some((k) => k.id === kind)) return;
+  if (title.length < 2) return;
+
+  // Faili likiwepo, tunaliweka Supabase na kuhifadhi NJIA yake.
+  // Kama hakuna faili, tunahifadhi link iliyobandikwa.
+  let url = "";
+  if (file instanceof File && file.size > 0) {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf || file.size > MAX_FILE) return;
+    url = await uploadPdf(file);
+  } else if (isExternal(urlInput)) {
+    url = urlInput;
+  } else {
+    return;
+  }
+
+  const sql = db();
+  await sql`
+    INSERT INTO materials (subject_id, kind, title, url, is_premium, uploaded_by)
+    VALUES (${subjectId}::uuid, ${kind}, ${title}, ${url}, ${isPremium}, ${admin.id}::uuid)
+  `;
+  revalidatePath("/admin/academics");
+}
+
+async function deleteMaterialAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+  const id = uuid(formData, "id");
+  if (!id) return;
+  const sql = db();
+  await sql`DELETE FROM materials WHERE id = ${id}::uuid`;
+  revalidatePath("/admin/academics");
+}
+
+async function deleteSubjectAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+  const id = uuid(formData, "id");
+  if (!id) return;
+  const sql = db();
+  await sql`DELETE FROM materials WHERE subject_id = ${id}::uuid`;
+  await sql`DELETE FROM subjects WHERE id = ${id}::uuid`;
+  revalidatePath("/admin/academics");
+}
+
+type Row = {
   id: string;
+  level: string;
+  year: string | null;
   name: string;
-  notes: number;
-  papers: number;
-  books: number;
+  material_id: string | null;
+  kind: string | null;
+  title: string | null;
+  url: string | null;
+  is_premium: boolean | null;
+  uploaded_by_name: string | null;
 };
 
-export default async function AcademicsPage({
+type Subject = {
+  id: string;
+  level: string;
+  year: string | null;
+  name: string;
+  items: Row[];
+};
+
+export default async function AdminAcademicsPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const profile = await getProfile();
-  if (!profile) redirect("/login");
-
+  const profile = await requireAdmin();
   const params = await searchParams;
-  const wantedLevel = typeof params.level === "string" ? params.level : "";
-  const wantedYear = typeof params.year === "string" ? params.year : "";
-  const activeLevel = pickLevel(wantedLevel, profile.level);
-  const activeYear = pickYear(activeLevel, wantedYear, profile.year);
-  const years = programYears[activeLevel] ?? [];
-
-  // Link ya kuhifadhi level + mwaka.
-  const to = (path: string) =>
-    `${path}?level=${encodeURIComponent(activeLevel)}&year=${encodeURIComponent(activeYear)}`;
+  const wanted = typeof params.s === "string" ? params.s : "";
 
   const sql = db();
-  const kindRows = await sql`
-    SELECT m.kind, count(*)::int AS total
-    FROM materials m
-    JOIN subjects s ON s.id = m.subject_id
-    WHERE s.level = ${activeLevel}
-      AND (s.year = ${activeYear} OR s.year IS NULL)
-    GROUP BY m.kind
-  `;
-  const counts: Record<string, number> = Object.fromEntries(
-    kindRows.map((r) => [r.kind, r.total]),
-  );
-
-  const subjects = (await sql`
-    SELECT s.id, s.name,
-      count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
-      count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
-      count(*) FILTER (WHERE m.kind = 'book')::int AS books
+  const rows = (await sql`
+    SELECT s.id, s.level, s.year, s.name,
+           m.id AS material_id, m.kind, m.title, m.url, m.is_premium,
+           u.full_name AS uploaded_by_name
     FROM subjects s
     LEFT JOIN materials m ON m.subject_id = s.id
-    WHERE s.level = ${activeLevel}
-      AND (s.year = ${activeYear} OR s.year IS NULL)
-    GROUP BY s.id, s.name
-    ORDER BY s.name
-  `) as SubjectRow[];
+    LEFT JOIN users u ON u.id = m.uploaded_by
+    ORDER BY s.level, s.year NULLS FIRST, s.name, m.created_at
+  `) as Row[];
 
-  const total = (slug: string) => counts[slug] ?? 0;
+  // Panga: kila somo na orodha ya maudhui yake.
+  const subjects = new Map<string, Subject>();
+  for (const row of rows) {
+    if (!subjects.has(row.id)) {
+      subjects.set(row.id, {
+        id: row.id,
+        level: row.level,
+        year: row.year,
+        name: row.name,
+        items: [],
+      });
+    }
+    if (row.material_id) subjects.get(row.id)!.items.push(row);
+  }
+  const subjectList = [...subjects.values()];
+
+  // Panga masomo kwa level: Diploma, Degree, kisha nyingine.
+  const levelOrder = [
+    ...levels.filter((l) => subjectList.some((s) => s.level === l)),
+    ...[...new Set(subjectList.map((s) => s.level))].filter(
+      (l) => !isLevel(l),
+    ),
+  ];
+
+  // Somo lililochaguliwa (kutoka kwenye anwani ?s=...).
+  const selected = subjectList.find((s) => s.id === wanted) ?? null;
+
+  // Link za kufungua materials za somo lililochaguliwa pekee.
+  const openLinks: Record<string, string> = {};
+  if (selected) {
+    await Promise.all(
+      selected.items
+        .filter((m) => m.url)
+        .map(async (m) => {
+          openLinks[m.material_id as string] = isExternal(m.url as string)
+            ? (m.url as string)
+            : ((await signedUrl(m.url as string)) ?? "#");
+        }),
+    );
+  }
 
   return (
-    <AppShell active="academics" fullName={profile.fullName}>
-      <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
-      <p className="mt-1.5 text-[var(--brand)]">Choose your programme and year.</p>
-
-      {/* Hatua 1: Level */}
-      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
-        Programme
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {levels.map((lv) => {
-          const on = lv === activeLevel;
-          return (
-            <Link
-              key={lv}
-              href={`/academics?level=${encodeURIComponent(lv)}`}
-              className={`flex h-11 items-center rounded-xl px-5 text-sm font-bold ${
-                on
-                  ? "bg-[var(--brand)] text-white"
-                  : "border border-[var(--line)] bg-white text-[var(--brand)]"
-              }`}
-            >
-              {lv}
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Hatua 2: Mwaka */}
-      <div className="mt-5 flex items-center gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
-          Year
-        </p>
-        {ntaLevel(activeLevel, activeYear) ? (
-          <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
-            {ntaLevel(activeLevel, activeYear)}
-          </span>
-        ) : null}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {years.map((yr) => {
-          const on = yr === activeYear;
-          return (
-            <Link
-              key={yr}
-              href={`/academics?level=${encodeURIComponent(activeLevel)}&year=${encodeURIComponent(yr)}`}
-              className={`flex h-10 items-center rounded-full px-4 text-sm font-bold ${
-                on
-                  ? "bg-[var(--accent)] text-[var(--brand)]"
-                  : "border border-[var(--line)] bg-white text-[var(--brand)]"
-              }`}
-            >
-              {yr}
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Hamasa ya premium kwa wasio na premium */}
-      {profile.premium ? null : (
+    <AppShell active="admin" fullName={profile.fullName}>
+      {/* Menyu ndogo ya admin (inaonekana hata kwenye simu) */}
+      <nav className="mb-4 flex flex-wrap gap-2">
         <Link
-          href="/premium"
-          className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
+          href="/admin"
+          className={`${pill} border border-[var(--line)] bg-white text-[var(--brand)]`}
         >
-          <span>
-            <strong className="block">Unlock everything with Premium</strong>
-            <span className="text-sm">
-              One payment opens every note, past paper and book — across all
-              programmes and years.
-            </span>
-          </span>
-          <Icon name="arrow" />
+          Students
         </Link>
-      )}
+        <Link
+          href="/admin/academics"
+          className={`${pill} bg-[var(--brand)] text-white`}
+        >
+          Academics content
+        </Link>
+        <Link
+          href="/admin/notifications"
+          className={`${pill} border border-[var(--line)] bg-white text-[var(--brand)]`}
+        >
+          Notifications
+        </Link>
+      </nav>
 
-      {/* Sehemu tatu */}
-      <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
-        {sections.map((section) => {
-          const n = total(section.db);
-          return (
-            <Link
-              key={section.slug}
-              href={to(`/academics/${section.slug}`)}
-              className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30 hover:shadow-[0_4px_8px_rgb(11_79_108/0.12),0_16px_36px_rgb(11_79_108/0.12)] md:p-5"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-4 -right-3 text-[var(--brand)] opacity-[0.06] transition group-hover:opacity-[0.1]"
+      <h1 className="text-2xl font-bold lg:text-3xl">Academics content</h1>
+      <p className="mt-1.5 text-sm">
+        Chagua somo upande wa kushoto, kisha ongeza au ondoa materials zake.
+      </p>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-12 lg:items-start">
+        {/* KUSHOTO: ongeza somo + orodha ya masomo */}
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          {/* Ongeza somo */}
+          <section className={`${card} p-5`}>
+            <h2 className="text-lg font-bold">Add a subject</h2>
+            <form action={addSubjectAction} className="mt-4 flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <label className={label}>
+                  Level
+                  <select
+                    name="level"
+                    className={inputStyle}
+                    defaultValue="Diploma"
+                  >
+                    {levels.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className={label}>
+                  Year
+                  <select name="year" className={inputStyle} defaultValue="Year 1">
+                    {allYears.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                    <option value="all">All years</option>
+                  </select>
+                </label>
+              </div>
+              <label className={label}>
+                Subject name
+                <input
+                  name="name"
+                  placeholder="e.g. Anatomy, Physiology and Pathology"
+                  className={`${inputStyle} font-normal`}
+                />
+              </label>
+              <button
+                type="submit"
+                className="h-11 rounded-xl bg-[var(--brand)] text-sm font-bold text-white"
               >
-                <Icon name={section.icon} size={104} />
-              </span>
+                Add subject
+              </button>
+            </form>
+          </section>
 
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white md:h-12 md:w-12">
-                <Icon name={section.icon} size={22} />
-              </span>
-
-              <span className="relative min-w-0">
-                <strong className="block leading-tight md:text-lg">
-                  {section.label}
-                </strong>
-                <span
-                  className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold md:text-xs ${
-                    n > 0
-                      ? "bg-[var(--accent)] text-[var(--brand)]"
-                      : "bg-[var(--soft)] text-[var(--brand)]/70"
-                  }`}
-                >
-                  {n > 0 ? `${n} available` : "None yet"}
-                </span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-
-      {/* Masomo ya level + mwaka */}
-      <section className="mt-8">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
-            {activeLevel} · {activeYear}
-            {ntaLevel(activeLevel, activeYear) ? (
-              <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand)]">
-                {ntaLevel(activeLevel, activeYear)}
-              </span>
-            ) : null}
-          </h2>
-          {subjects.length ? (
-            <span className="text-sm">
-              {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
-            </span>
-          ) : null}
+          {/* Orodha ya masomo, kwa level */}
+          <section className={`${card} p-5`}>
+            <h2 className="text-lg font-bold">
+              Subjects ({subjectList.length})
+            </h2>
+            {subjectList.length === 0 ? (
+              <p className="mt-3 text-sm">No subjects yet. Add one above.</p>
+            ) : (
+              <div className="mt-3 flex flex-col gap-5">
+                {levelOrder.map((lv) => (
+                  <div key={lv}>
+                    <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
+                      {lv}
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      {subjectList
+                        .filter((s) => s.level === lv)
+                        .map((s) => {
+                          const on = s.id === selected?.id;
+                          return (
+                            <li key={s.id}>
+                              <Link
+                                href={`/admin/academics?s=${s.id}`}
+                                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
+                                  on
+                                    ? "border-[var(--brand)] bg-[var(--brand)] text-white"
+                                    : "border-[var(--line)] bg-white text-[var(--brand)] hover:border-[var(--brand)]/30"
+                                }`}
+                              >
+                                <span className="min-w-0">
+                                  <strong className="block truncate">
+                                    {s.name}
+                                  </strong>
+                                  <span
+                                    className={`text-xs ${on ? "text-white/70" : "text-[var(--brand)]/60"}`}
+                                  >
+                                    {s.year ?? "All years"}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                    on
+                                      ? "bg-white/20 text-white"
+                                      : "bg-[var(--soft)] text-[var(--brand)]"
+                                  }`}
+                                >
+                                  {s.items.length}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
-        {subjects.length === 0 ? (
-          <p className={`${card} mt-3 p-6 text-center`}>
-            No subjects yet for {activeLevel} {activeYear}. New materials are
-            added here as they become available.
-          </p>
-        ) : (
-          <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {subjects.map((subject, i) => {
-              const plural = (n: number, word: string) =>
-                `${n} ${word}${n === 1 ? "" : "s"}`;
-              const parts = [
-                subject.notes ? plural(subject.notes, "note") : null,
-                subject.papers ? plural(subject.papers, "past paper") : null,
-                subject.books ? plural(subject.books, "book") : null,
-              ].filter(Boolean);
-              return (
-                <li key={subject.id}>
-                  <Link
-                    href={to("/academics/notes")}
-                    aria-label={`Open ${subject.name}`}
-                    className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
-                      style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
+        {/* KULIA: somo lililochaguliwa — ongeza na ona materials */}
+        <div className="lg:col-span-7">
+          {selected === null ? (
+            <section
+              className={`${card} flex min-h-[16rem] flex-col items-center justify-center p-8 text-center`}
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--soft)] text-[var(--brand)]">
+                <Icon name="book" size={26} />
+              </span>
+              <strong className="mt-4 block">
+                {subjectList.length === 0
+                  ? "Add a subject to begin"
+                  : "Select a subject"}
+              </strong>
+              <span className="mt-1 text-sm text-[var(--brand)]/60">
+                {subjectList.length === 0
+                  ? "Create your first subject on the left."
+                  : "Tap a subject on the left to add and view its materials."}
+              </span>
+            </section>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {/* Kichwa cha somo */}
+              <section className={`${card} p-5`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-bold">
+                      {selected.name}
+                    </h2>
+                    <p className="text-sm text-[var(--brand)]/60">
+                      {selected.level} · {selected.year ?? "All years"} ·{" "}
+                      {selected.items.length}{" "}
+                      {selected.items.length === 1 ? "material" : "materials"}
+                    </p>
+                  </div>
+                  <form action={deleteSubjectAction}>
+                    <input type="hidden" name="id" value={selected.id} />
+                    <button
+                      type="submit"
+                      className="h-9 shrink-0 rounded-lg border border-[var(--line)] px-3 text-xs font-bold"
+                    >
+                      Delete subject
+                    </button>
+                  </form>
+                </div>
+              </section>
+
+              {/* Ongeza material kwenye somo hili */}
+              <section className={`${card} p-5`}>
+                <h3 className="font-bold">Add material</h3>
+                <form
+                  action={addMaterialAction}
+                  className="mt-4 flex flex-col gap-3"
+                >
+                  <input type="hidden" name="subject_id" value={selected.id} />
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className={label}>
+                      Type
+                      <select
+                        name="kind"
+                        className={inputStyle}
+                        defaultValue="notes"
+                      >
+                        {kinds.map((k) => (
+                          <option key={k.id} value={k.id}>
+                            {k.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={label}>
+                      Access
+                      <select
+                        name="is_premium"
+                        className={inputStyle}
+                        defaultValue=""
+                      >
+                        <option value="">Free</option>
+                        <option value="1">Premium</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className={label}>
+                    Title
+                    <input
+                      name="title"
+                      placeholder="e.g. Chapter 1 notes"
+                      className={`${inputStyle} font-normal`}
                     />
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-lg font-bold text-white">
-                      {i + 1}
-                    </span>
-                    <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
-                      {subject.name}
-                    </strong>
-                    <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
-                      {parts.length ? parts.join(" · ") : "Nothing added yet"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                  </label>
+                  <label className={label}>
+                    Upload PDF
+                    <input
+                      type="file"
+                      name="file"
+                      accept="application/pdf"
+                      className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--brand)] file:px-3 file:py-2 file:text-xs file:font-bold file:text-white"
+                    />
+                  </label>
+                  <label className={label}>
+                    Or paste a link (optional)
+                    <input
+                      name="url"
+                      placeholder="https://..."
+                      className={`${inputStyle} font-normal`}
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="h-11 rounded-xl bg-[var(--brand)] text-sm font-bold text-white"
+                  >
+                    Add material
+                  </button>
+                </form>
+              </section>
+
+              {/* Orodha ya materials za somo hili */}
+              <section className={`${card} p-5`}>
+                <h3 className="font-bold">
+                  Materials ({selected.items.length})
+                </h3>
+                {selected.items.length === 0 ? (
+                  <p className="mt-3 text-sm text-[var(--brand)]/60">
+                    No materials yet. Add the first one above.
+                  </p>
+                ) : (
+                  <ul className="mt-3 flex flex-col gap-2">
+                    {selected.items.map((m) => (
+                      <li
+                        key={m.material_id}
+                        className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate text-sm">
+                            {m.title}
+                          </strong>
+                          <span className="text-xs text-[var(--brand)]/70">
+                            {kinds.find((k) => k.id === m.kind)?.label}
+                            {m.is_premium ? " · Premium" : " · Free"}
+                            {m.uploaded_by_name
+                              ? ` · Added by ${m.uploaded_by_name}`
+                              : ""}
+                          </span>
+                        </span>
+                        <a
+                          href={openLinks[m.material_id ?? ""] ?? "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-bold underline"
+                        >
+                          Open
+                        </a>
+                        <form action={deleteMaterialAction}>
+                          <input
+                            type="hidden"
+                            name="id"
+                            value={m.material_id ?? ""}
+                          />
+                          <button
+                            type="submit"
+                            aria-label="Delete material"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-white"
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+        </div>
+      </div>
     </AppShell>
   );
 }
