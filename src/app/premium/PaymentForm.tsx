@@ -29,10 +29,10 @@ export default function PaymentForm({
           return (
             <label
               key={m.id}
-              className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition ${
+              className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border bg-white p-3 text-center transition ${
                 on
-                  ? "border-[var(--brand)] bg-[var(--soft)] ring-1 ring-[var(--brand)]"
-                  : "border-[var(--line)] bg-white"
+                  ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
+                  : "border-[var(--line)]"
               }`}
             >
               <input
@@ -45,7 +45,7 @@ export default function PaymentForm({
               />
               <span
                 aria-hidden="true"
-                className="h-14 w-full rounded-lg border border-[var(--line)] bg-white bg-contain bg-center bg-no-repeat p-2"
+                className="h-14 w-full bg-contain bg-center bg-no-repeat"
                 style={{ backgroundImage: `url(${m.logo})` }}
               />
               <span className="text-xs font-bold text-[var(--brand)]">
