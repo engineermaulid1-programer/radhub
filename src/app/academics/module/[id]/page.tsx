@@ -18,7 +18,6 @@ type M = {
 const tabs: { id: string; db: string; label: string; icon: IconName }[] = [
   { id: "notes", db: "notes", label: "Notes", icon: "book" },
   { id: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
-  { id: "books", db: "book", label: "Books", icon: "library" },
 ];
 
 // Kundi la past paper kutoka kwenye Title.

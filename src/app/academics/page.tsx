@@ -15,11 +15,10 @@ import {
 const card =
   "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
 
-// Sehemu tatu za Academics.
+// Sehemu za Academics.
 const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
   { slug: "notes", db: "notes", label: "Notes", icon: "book" },
   { slug: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
-  { slug: "books", db: "book", label: "Books", icon: "library" },
 ];
 
 type SubjectRow = {
@@ -144,7 +143,7 @@ export default async function AcademicsPage({
           <span>
             <strong className="block">Unlock everything with Premium</strong>
             <span className="text-sm">
-              One payment opens every note, past paper and book — across all
+              One payment opens every note and past paper — across all
               programmes and years.
             </span>
           </span>
@@ -152,8 +151,8 @@ export default async function AcademicsPage({
         </Link>
       )}
 
-      {/* Sehemu tatu */}
-      <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
+      {/* Sehemu za Academics */}
+      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
         {sections.map((section) => {
           const n = total(section.db);
           return (
@@ -223,7 +222,6 @@ export default async function AcademicsPage({
               const parts = [
                 subject.notes ? plural(subject.notes, "note") : null,
                 subject.papers ? plural(subject.papers, "past paper") : null,
-                subject.books ? plural(subject.books, "book") : null,
               ].filter(Boolean);
               return (
                 <li key={subject.id}>

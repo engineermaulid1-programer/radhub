@@ -18,7 +18,6 @@ const kinds: Record<
     icon: "paper",
     word: "past paper",
   },
-  books: { db: "book", label: "Books", icon: "library", word: "book" },
 };
 
 type Row = { id: string; name: string; n: number };
