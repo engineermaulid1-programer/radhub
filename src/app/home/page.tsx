@@ -40,26 +40,10 @@ export default async function HomePage() {
 
   return (
     <AppShell active="home" fullName={profile.fullName}>
-      {/* Salamu, na pill ya chuo */}
+      {/* Salamu */}
       <div>
-        <p className="text-sm">Welcome to RADHUB</p>
-        <h1 className="mt-0.5 text-3xl font-bold lg:text-4xl">
-          Hello, {firstName}
-        </h1>
-        {profile.institution ? (
-          <span className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-[var(--brand)] shadow-[0_1px_2px_rgb(11_79_108/0.12)]">
-            <Icon name="library" size={16} />
-            <span className="truncate">{profile.institution}</span>
-          </span>
-        ) : (
-          <Link
-            href="/setup"
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-sm font-bold text-[var(--brand)]"
-          >
-            <Icon name="library" size={16} />
-            Add your institution
-          </Link>
-        )}
+        <h1 className="text-3xl font-bold lg:text-4xl">Hello, {firstName}</h1>
+        <p className="mt-1 text-[var(--brand)]/70">Welcome to RADHUB</p>
       </div>
 
       {/* Bango kuu */}
