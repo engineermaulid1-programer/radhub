@@ -228,7 +228,7 @@ export default async function AcademicsPage({
               return (
                 <li key={subject.id}>
                   <Link
-                    href={to("/academics/notes")}
+                    href={`/academics/module/${subject.id}`}
                     aria-label={`Open ${subject.name}`}
                     className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
                   >
