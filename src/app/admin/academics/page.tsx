@@ -18,7 +18,6 @@ const pill = "flex h-9 items-center rounded-full px-4 text-sm font-bold";
 const kinds = [
   { id: "notes", label: "Notes" },
   { id: "past_paper", label: "Past papers" },
-  { id: "book", label: "Books" },
 ];
 
 async function requireAdmin() {
@@ -170,6 +169,7 @@ export default async function AdminAcademicsPage({
   const profile = await requireAdmin();
   const params = await searchParams;
   const wanted = typeof params.s === "string" ? params.s : "";
+  const mtab = params.mtab === "past_paper" ? "past_paper" : "notes";
 
   const sql = db();
   const rows = (await sql`
@@ -210,6 +210,9 @@ export default async function AdminAcademicsPage({
 
   // Somo lililochaguliwa (kutoka kwenye anwani ?s=...).
   const selected = subjectList.find((s) => s.id === wanted) ?? null;
+  const activeMaterials = selected
+    ? selected.items.filter((m) => m.kind === mtab)
+    : [];
 
   // Link za kufungua materials za somo lililochaguliwa pekee.
   const openLinks: Record<string, string> = {};
@@ -524,86 +527,102 @@ export default async function AdminAcademicsPage({
                 </form>
               </section>
 
-              {/* Materials: Notes na Past papers kila kimoja na sehemu yake */}
+              {/* Materials: Notes na Past papers kila kimoja na tabu yake */}
               <section className={`${card} p-5`}>
                 <h3 className="font-bold">
                   Materials ({selected.items.length})
                 </h3>
-                {selected.items.length === 0 ? (
+                {/* Tabu: Notes / Past papers */}
+                <div className="mt-3 flex gap-2">
+                  {kinds.map((k) => {
+                    const n = selected.items.filter(
+                      (m) => m.kind === k.id,
+                    ).length;
+                    const on = k.id === mtab;
+                    return (
+                      <Link
+                        key={k.id}
+                        href={`/admin/academics?s=${selected.id}&mtab=${k.id}`}
+                        className={`flex h-9 items-center gap-2 rounded-full px-4 text-sm font-bold ${
+                          on
+                            ? "bg-[var(--brand)] text-white"
+                            : "border border-[var(--line)] bg-white text-[var(--brand)]"
+                        }`}
+                      >
+                        {k.label}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] ${
+                            on ? "bg-white/20" : "bg-[var(--soft)]"
+                          }`}
+                        >
+                          {n}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                {activeMaterials.length === 0 ? (
                   <p className="mt-3 text-sm text-[var(--brand)]/60">
-                    No materials yet. Add the first one above.
+                    No {mtab === "notes" ? "notes" : "past papers"} yet for this
+                    subject.
                   </p>
                 ) : (
-                  <div className="mt-3 flex flex-col gap-5">
-                    {kinds.map((k) => {
-                      const list = selected.items.filter(
-                        (m) => m.kind === k.id,
-                      );
-                      if (!list.length) return null;
-                      return (
-                        <div key={k.id}>
-                          <p className="pb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
-                            {k.label} ({list.length})
-                          </p>
-                          <ul className="flex flex-col gap-2">
-                            {list.map((m) => (
-                              <li
-                                key={m.material_id}
-                                className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
-                              >
-                                <span className="min-w-0 flex-1">
-                                  <strong className="block truncate text-sm">
-                                    {m.title}
-                                  </strong>
-                                  <span className="text-xs text-[var(--brand)]/70">
-                                    {m.is_premium ? "Premium" : "Free"}
-                                    {m.uploaded_by_name
-                                      ? ` · Added by ${m.uploaded_by_name}`
-                                      : ""}
-                                  </span>
-                                </span>
-                                <form action={togglePremiumAction}>
-                                  <input
-                                    type="hidden"
-                                    name="id"
-                                    value={m.material_id ?? ""}
-                                  />
-                                  <button
-                                    type="submit"
-                                    className="whitespace-nowrap rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]"
-                                  >
-                                    {m.is_premium ? "Make Free" : "Make Premium"}
-                                  </button>
-                                </form>
-                                <a
-                                  href={openLinks[m.material_id ?? ""] ?? "#"}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-xs font-bold underline"
-                                >
-                                  Open
-                                </a>
-                                <form action={deleteMaterialAction}>
-                                  <input
-                                    type="hidden"
-                                    name="id"
-                                    value={m.material_id ?? ""}
-                                  />
-                                  <button
-                                    type="submit"
-                                    aria-label="Delete material"
-                                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-white"
-                                  >
-                                    <Icon name="trash" size={14} />
-                                  </button>
-                                </form>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <ul className="mt-3 flex max-h-[24rem] flex-col gap-2 overflow-y-auto pr-1">
+                    {activeMaterials.map((m) => (
+                      <li
+                        key={m.material_id}
+                        className="flex items-center gap-3 rounded-xl bg-[var(--soft)] px-3 py-2"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate text-sm">
+                            {m.title}
+                          </strong>
+                          <span className="text-xs text-[var(--brand)]/70">
+                            {m.is_premium ? "Premium" : "Free"}
+                            {m.uploaded_by_name
+                              ? ` · Added by ${m.uploaded_by_name}`
+                              : ""}
+                          </span>
+                        </span>
+                        <form action={togglePremiumAction}>
+                          <input
+                            type="hidden"
+                            name="id"
+                            value={m.material_id ?? ""}
+                          />
+                          <button
+                            type="submit"
+                            className="whitespace-nowrap rounded-lg border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]"
+                          >
+                            {m.is_premium ? "Make Free" : "Make Premium"}
+                          </button>
+                        </form>
+                        <a
+                          href={openLinks[m.material_id ?? ""] ?? "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-bold underline"
+                        >
+                          Open
+                        </a>
+                        <form action={deleteMaterialAction}>
+                          <input
+                            type="hidden"
+                            name="id"
+                            value={m.material_id ?? ""}
+                          />
+                          <button
+                            type="submit"
+                            aria-label="Delete material"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] bg-white"
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
             </div>
