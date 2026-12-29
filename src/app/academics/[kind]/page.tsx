@@ -62,7 +62,7 @@ export default async function KindPage({
   const items: Item[] = await Promise.all(
     rows.map(async (row) => {
       const locked = row.is_premium && !profile.premium;
-      let href = "/soon?name=premium";
+      let href = "/premium";
       if (!locked) {
         href = isExternal(row.url)
           ? row.url
@@ -138,7 +138,7 @@ export default async function KindPage({
         <Icon name={section.icon} size={26} />
         {section.label}
       </h1>
-      <p className="mt-1.5">
+      <p className="mt-1.5 text-[var(--brand)]">
         {activeLevel} · {activeYear}
       </p>
 

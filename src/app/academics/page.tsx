@@ -74,10 +74,10 @@ export default async function AcademicsPage({
   return (
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
-      <p className="mt-1.5">Choose your programme and year.</p>
+      <p className="mt-1.5 text-[var(--brand)]">Choose your programme and year.</p>
 
       {/* Hatua 1: Level */}
-      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]/60">
+      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
         Programme
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export default async function AcademicsPage({
       </div>
 
       {/* Hatua 2: Mwaka */}
-      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]/60">
+      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
         Year
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -125,7 +125,7 @@ export default async function AcademicsPage({
       {/* Hamasa ya premium kwa wasio na premium */}
       {profile.premium ? null : (
         <Link
-          href="/soon?name=premium"
+          href="/premium"
           className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
         >
           <span>
