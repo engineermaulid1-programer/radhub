@@ -91,24 +91,32 @@ export default async function ModulePage({
     const inner = (
       <>
         <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] ${
             locked
               ? "bg-[var(--soft)] text-[var(--brand)]"
               : "bg-[var(--brand)] text-white"
           }`}
         >
-          <Icon name={locked ? "lock" : activeTab.icon} size={18} />
+          <Icon name={activeTab.icon} size={19} />
         </span>
         <span className="min-w-0 flex-1">
           <strong className="block truncate text-sm">{m.title}</strong>
-          <span className="text-xs text-[var(--brand)]/70">
-            {locked ? "Premium" : "Open"}
-          </span>
+          <span className="text-xs font-semibold text-[#305d70]">PDF</span>
         </span>
+        {locked ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-bold text-[var(--brand)]">
+            <Icon name="lock" size={13} />
+            Premium
+          </span>
+        ) : (
+          <span className="shrink-0 rounded-lg bg-[var(--brand)] px-3 py-1.5 text-xs font-bold text-white">
+            Open
+          </span>
+        )}
       </>
     );
     const cls =
-      "flex items-center gap-3 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]";
+      "flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40";
     return locked ? (
       <Link key={m.id} href="/premium" className={cls}>
         {inner}
@@ -128,7 +136,10 @@ export default async function ModulePage({
 
   return (
     <AppShell active="academics" fullName={profile.fullName}>
-      <Link href={backHref} className="flex h-9 items-center text-sm font-bold">
+      <Link
+        href={backHref}
+        className="flex h-9 items-center text-sm font-bold text-[var(--brand)]"
+      >
         &lsaquo; Academics
       </Link>
       <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold lg:text-3xl">
@@ -139,7 +150,7 @@ export default async function ModulePage({
           </span>
         ) : null}
       </h1>
-      <p className="mt-1.5 text-[var(--brand)]">
+      <p className="mt-1.5 font-semibold text-[#305d70]">
         {subject.level} · {subject.year ?? "All years"}
       </p>
 
@@ -152,7 +163,7 @@ export default async function ModulePage({
             <Link
               key={t.id}
               href={`/academics/module/${id}?tab=${t.id}`}
-              className={`flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold ${
+              className={`flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold ${
                 on
                   ? "bg-[var(--brand)] text-white"
                   : "border border-[var(--line)] bg-white text-[var(--brand)]"
@@ -175,14 +186,14 @@ export default async function ModulePage({
       {/* Maudhui ya tabu */}
       <div className="mt-5">
         {items.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-center shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]">
+          <p className="rounded-2xl border border-[var(--line)] bg-white p-6 text-center font-semibold text-[#305d70]">
             No {activeTab.label.toLowerCase()} yet for this module.
           </p>
         ) : activeTab.id === "past-papers" ? (
           <div className="flex flex-col gap-6">
             {groupOrder.map((g) => (
               <section key={g}>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--brand)]">
+                <h2 className="px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
                   {g}
                 </h2>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">

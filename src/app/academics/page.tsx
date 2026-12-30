@@ -12,13 +12,19 @@ import {
   ntaLevel,
 } from "@/lib/programs";
 
-const card =
-  "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
-
 // Sehemu za Academics.
 const sections: { slug: string; db: string; label: string; icon: IconName }[] = [
   { slug: "notes", db: "notes", label: "Notes", icon: "book" },
   { slug: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
+];
+
+// Rangi za tile (teal / amber) — rangi zetu tatu tu.
+const tints = [
+  { card: "bg-[var(--soft)]", chip: "bg-[var(--brand)] text-white" },
+  {
+    card: "bg-[rgb(244_163_64_/_0.14)]",
+    chip: "bg-[var(--accent)] text-[var(--brand)]",
+  },
 ];
 
 type SubjectRow = {
@@ -30,6 +36,46 @@ type SubjectRow = {
   books: number;
 };
 
+// Kadi ya somo moja (inatumika kwenye search na kwenye orodha).
+function SubjectCard({
+  subject,
+  moduleNo,
+}: {
+  subject: SubjectRow;
+  moduleNo?: number;
+}) {
+  const plural = (n: number, word: string) =>
+    `${n} ${word}${n === 1 ? "" : "s"}`;
+  const parts = [
+    subject.notes ? plural(subject.notes, "note") : null,
+    subject.papers ? plural(subject.papers, "past paper") : null,
+  ].filter(Boolean);
+
+  return (
+    <Link
+      href={`/academics/module/${subject.id}`}
+      aria-label={`Open ${subject.name}`}
+      className="flex h-full flex-col rounded-2xl border border-[var(--line)] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40"
+    >
+      <span className="flex items-center gap-2">
+        <span className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-[var(--brand)] text-white">
+          <Icon name="book" size={20} />
+        </span>
+        <span className="rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
+          {moduleNo ? `Module ${moduleNo}` : "Subject"}
+          {subject.code ? ` \u00b7 ${subject.code}` : ""}
+        </span>
+      </span>
+      <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
+        {subject.name}
+      </strong>
+      <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs font-semibold text-[#305d70]">
+        {parts.length ? parts.join(" · ") : "Nothing added yet"}
+      </span>
+    </Link>
+  );
+}
+
 export default async function AcademicsPage({
   searchParams,
 }: {
@@ -39,11 +85,63 @@ export default async function AcademicsPage({
   if (!profile) redirect("/login");
 
   const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.trim() : "";
+
+  // Utafutaji kutoka Home: onyesha masomo yanayolingana na neno.
+  if (q) {
+    const sqlq = db();
+    const results = (await sqlq`
+      SELECT s.id, s.name, s.code,
+        count(*) FILTER (WHERE m.kind = 'notes')::int AS notes,
+        count(*) FILTER (WHERE m.kind = 'past_paper')::int AS papers,
+        0::int AS books
+      FROM subjects s
+      LEFT JOIN materials m ON m.subject_id = s.id
+      WHERE s.name ILIKE ${"%" + q + "%"} OR s.code ILIKE ${"%" + q + "%"}
+      GROUP BY s.id, s.name, s.code
+      ORDER BY s.name
+    `) as SubjectRow[];
+
+    return (
+      <AppShell active="academics" fullName={profile.fullName}>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold lg:text-3xl">Search</h1>
+          <Link
+            href="/academics"
+            className="flex h-10 items-center rounded-full border border-[var(--line)] bg-white px-4 text-sm font-bold text-[var(--brand)]"
+          >
+            Clear
+          </Link>
+        </div>
+        <p className="mt-1.5 font-semibold text-[#305d70]">
+          Results for &ldquo;{q}&rdquo; — {results.length}{" "}
+          {results.length === 1 ? "subject" : "subjects"}
+        </p>
+
+        {results.length === 0 ? (
+          <p className="mt-5 rounded-2xl border border-[var(--line)] bg-white p-6 text-center font-semibold text-[#305d70]">
+            No subjects match &ldquo;{q}&rdquo;. Try another word, or browse by
+            programme.
+          </p>
+        ) : (
+          <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {results.map((subject) => (
+              <li key={subject.id}>
+                <SubjectCard subject={subject} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </AppShell>
+    );
+  }
+
   const wantedLevel = typeof params.level === "string" ? params.level : "";
   const wantedYear = typeof params.year === "string" ? params.year : "";
   const activeLevel = pickLevel(wantedLevel, profile.level);
   const activeYear = pickYear(activeLevel, wantedYear, profile.year);
   const years = programYears[activeLevel] ?? [];
+  const nta = ntaLevel(activeLevel, activeYear);
 
   // Link ya kuhifadhi level + mwaka.
   const to = (path: string) =>
@@ -71,7 +169,7 @@ export default async function AcademicsPage({
     LEFT JOIN materials m ON m.subject_id = s.id
     WHERE s.level = ${activeLevel}
       AND (s.year = ${activeYear} OR s.year IS NULL)
-    GROUP BY s.id, s.name, s.code
+    GROUP BY s.id, s.name
     ORDER BY s.name
   `) as SubjectRow[];
 
@@ -80,10 +178,12 @@ export default async function AcademicsPage({
   return (
     <AppShell active="academics" fullName={profile.fullName}>
       <h1 className="text-2xl font-bold lg:text-3xl">Academics</h1>
-      <p className="mt-1.5 text-[var(--brand)]">Choose your programme and year.</p>
+      <p className="mt-1.5 font-semibold text-[#305d70]">
+        Choose your programme and year.
+      </p>
 
-      {/* Hatua 1: Level */}
-      <p className="mt-5 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
+      {/* Programme (level) */}
+      <p className="mt-5 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
         Programme
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -105,14 +205,14 @@ export default async function AcademicsPage({
         })}
       </div>
 
-      {/* Hatua 2: Mwaka */}
+      {/* Mwaka */}
       <div className="mt-5 flex items-center gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-[var(--brand)]">
+        <p className="px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
           Year
         </p>
-        {ntaLevel(activeLevel, activeYear) ? (
+        {nta ? (
           <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
-            {ntaLevel(activeLevel, activeYear)}
+            {nta}
           </span>
         ) : null}
       </div>
@@ -135,57 +235,51 @@ export default async function AcademicsPage({
         })}
       </div>
 
-      {/* Hamasa ya premium kwa wasio na premium */}
+      {/* Premium kwa wasio na premium */}
       {profile.premium ? null : (
         <Link
           href="/premium"
-          className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
+          className="mt-5 flex items-center gap-3 rounded-2xl bg-[var(--accent)] p-4 text-[var(--brand)]"
         >
-          <span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)]/15">
+            <Icon name="star" size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
             <strong className="block">Unlock everything with Premium</strong>
-            <span className="text-sm">
-              One payment opens every note and past paper — across all
-              programmes and years.
+            <span className="text-[13px] font-semibold">
+              One payment opens every note and past paper.
             </span>
           </span>
           <Icon name="arrow" />
         </Link>
       )}
 
-      {/* Sehemu za Academics */}
-      <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4">
-        {sections.map((section) => {
+      {/* Notes / Past papers */}
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        {sections.map((section, i) => {
           const n = total(section.db);
+          const tint = tints[i % 2];
           return (
             <Link
               key={section.slug}
               href={to(`/academics/${section.slug}`)}
-              className="group relative flex flex-col items-start gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)] transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30 hover:shadow-[0_4px_8px_rgb(11_79_108/0.12),0_16px_36px_rgb(11_79_108/0.12)] md:p-5"
+              className={`flex min-h-[120px] flex-col rounded-2xl p-4 ${tint.card}`}
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-4 -right-3 text-[var(--brand)] opacity-[0.06] transition group-hover:opacity-[0.1]"
-              >
-                <Icon name={section.icon} size={104} />
-              </span>
-
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white md:h-12 md:w-12">
-                <Icon name={section.icon} size={22} />
-              </span>
-
-              <span className="relative min-w-0">
-                <strong className="block leading-tight md:text-lg">
-                  {section.label}
-                </strong>
+              <div className="flex items-start justify-between">
                 <span
-                  className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold md:text-xs ${
-                    n > 0
-                      ? "bg-[var(--accent)] text-[var(--brand)]"
-                      : "bg-[var(--soft)] text-[var(--brand)]/70"
-                  }`}
+                  className={`flex h-12 w-12 items-center justify-center rounded-[14px] ${tint.chip}`}
                 >
-                  {n > 0 ? `${n} available` : "None yet"}
+                  <Icon name={section.icon} size={22} />
                 </span>
+                <span className="text-[#305d70]">
+                  <Icon name="arrow" size={18} />
+                </span>
+              </div>
+              <strong className="mt-auto pt-3 text-base">
+                {section.label}
+              </strong>
+              <span className="mt-0.5 text-[12.5px] font-semibold text-[#305d70]">
+                {n > 0 ? `${n} available` : "None yet"}
               </span>
             </Link>
           );
@@ -197,64 +291,31 @@ export default async function AcademicsPage({
         <div className="flex items-end justify-between gap-3">
           <h2 className="flex flex-wrap items-center gap-2 text-lg font-bold">
             {activeLevel} · {activeYear}
-            {ntaLevel(activeLevel, activeYear) ? (
+            {nta ? (
               <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand)]">
-                {ntaLevel(activeLevel, activeYear)}
+                {nta}
               </span>
             ) : null}
           </h2>
           {subjects.length ? (
-            <span className="text-sm">
+            <span className="text-sm font-semibold text-[#305d70]">
               {subjects.length} {subjects.length === 1 ? "subject" : "subjects"}
             </span>
           ) : null}
         </div>
 
         {subjects.length === 0 ? (
-          <p className={`${card} mt-3 p-6 text-center`}>
+          <p className="mt-3 rounded-2xl border border-[var(--line)] bg-white p-6 text-center font-semibold text-[#305d70]">
             No subjects yet for {activeLevel} {activeYear}. New materials are
             added here as they become available.
           </p>
         ) : (
           <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {subjects.map((subject, i) => {
-              const plural = (n: number, word: string) =>
-                `${n} ${word}${n === 1 ? "" : "s"}`;
-              const parts = [
-                subject.notes ? plural(subject.notes, "note") : null,
-                subject.papers ? plural(subject.papers, "past paper") : null,
-              ].filter(Boolean);
-              return (
-                <li key={subject.id}>
-                  <Link
-                    href={`/academics/module/${subject.id}`}
-                    aria-label={`Open ${subject.name}`}
-                    className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-4 shadow-[0_1px_2px_rgb(11_79_108/0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgb(11_79_108/0.12)]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-0 top-0 h-8 w-8 bg-[var(--soft)]"
-                      style={{ clipPath: "polygon(100% 0, 0 0, 100% 100%)" }}
-                    />
-                    <span className="flex items-center gap-2">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand)] text-white">
-                        <Icon name="book" size={20} />
-                      </span>
-                      <span className="rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand)]">
-                        Module {i + 1}
-                        {subject.code ? ` \u00b7 ${subject.code}` : ""}
-                      </span>
-                    </span>
-                    <strong className="mt-3 line-clamp-3 min-h-[3.75rem] text-sm leading-snug">
-                      {subject.name}
-                    </strong>
-                    <span className="mt-2 block border-t border-dashed border-[var(--line)] pt-2 text-xs">
-                      {parts.length ? parts.join(" · ") : "Nothing added yet"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+            {subjects.map((subject, i) => (
+              <li key={subject.id}>
+                <SubjectCard subject={subject} moduleNo={i + 1} />
+              </li>
+            ))}
           </ul>
         )}
       </section>
