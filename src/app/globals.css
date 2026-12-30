@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
-/* RADHUB: rangi tatu tu. Badilisha hapa, app nzima inafuata. */
 :root {
-  --brand: #0b4f6c; /* teal */
-  --accent: #f4a340; /* amber */
-  --surface: #ffffff; /* nyeupe */
-  --line: rgb(11 79 108 / 0.25); /* teal hafifu: mipaka */
-  --soft: rgb(11 79 108 / 0.06); /* teal hafifu sana: kadi */
+  --brand: #0b4f6c;
+  --accent: #f4a340;
+  --surface: #ffffff;
+  --line: rgb(11 79 108 / 0.25);
+  --soft: rgb(11 79 108 / 0.06);
 }
 
 body {
   background: var(--surface);
   color: var(--brand);
-  font-family: Calibri, Arial, sans-serif;
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
 }
 
 h1,
 h2,
 h3 {
-  font-family: Cambria, Georgia, serif;
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Fanya font-sans na font-serif zote ziwe Poppins */
+@layer utilities {
+  .font-sans,
+  .font-serif {
+    font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  }
 }

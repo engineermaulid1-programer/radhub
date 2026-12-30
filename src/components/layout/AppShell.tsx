@@ -43,9 +43,8 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-// Fremu ya app nzima. Simu: kichwa juu, tabs chini.
+// Fremu ya app nzima. Simu: kichwa chepesi juu, tabs chini.
 // Kompyuta: menyu upande wa kushoto.
-// Inamsoma aliyeingia yenyewe, ili ijue kama ni admin na ana plan gani.
 export default async function AppShell({
   active,
   fullName,
@@ -57,7 +56,7 @@ export default async function AppShell({
   const isAdmin = profile?.role === "ADMIN";
   const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
 
-  // Idadi ya notifications zisizosomwa (tangazo jipya baada ya mara ya mwisho kuangalia).
+  // Idadi ya notifications zisizosomwa.
   let unread = 0;
   if (profile) {
     const sql = db();
@@ -93,7 +92,6 @@ export default async function AppShell({
     <div className="min-h-dvh bg-[var(--soft)] lg:pl-64">
       {/* Kompyuta: menyu ya kushoto */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-3 py-5 text-white lg:flex">
-        {/* Kichwa: logo */}
         <Link href="/home" className="shrink-0 px-2 pb-5">
           <Logo large />
           <span className="mt-2 block text-xs text-white/60">
@@ -101,7 +99,6 @@ export default async function AppShell({
           </span>
         </Link>
 
-        {/* Menyu inayoweza ku-scroll ikiwa ndefu kuliko skrini */}
         <div className="-mr-2 min-h-0 flex-1 space-y-6 overflow-y-auto border-t border-white/15 pr-2 pt-5">
           <nav className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-white/45">
@@ -141,7 +138,6 @@ export default async function AppShell({
           ) : null}
         </div>
 
-        {/* Chini: kadi ya mtumiaji */}
         <Link
           href="/profile"
           className="mt-4 flex shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-white/10 p-3 hover:bg-white/15"
@@ -156,40 +152,27 @@ export default async function AppShell({
         </Link>
       </aside>
 
-      {/* Simu: kichwa cha juu */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between bg-[var(--brand)] px-5 text-white lg:hidden">
-        <Link href="/home" aria-label="RADHUB home">
-          <Logo />
-        </Link>
-        <span className="flex items-center gap-3">
-          {isAdmin ? (
-            <Link
-              href="/admin"
-              className="flex h-9 items-center rounded-full border border-white/40 px-3 text-xs font-bold"
-            >
-              Admin
-            </Link>
+      {/* Simu: kichwa chepesi — notifications + profaili tu (hakuna ufito wa blue) */}
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-end gap-3 bg-[var(--soft)] px-5 lg:hidden">
+        <Link
+          href="/notifications"
+          aria-label="Notifications"
+          className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--brand)]"
+        >
+          <Icon name="bell" size={18} />
+          {unread > 0 ? (
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
+              {unreadLabel}
+            </span>
           ) : null}
-          <Link
-            href="/notifications"
-            aria-label="Notifications"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/40"
-          >
-            <Icon name="bell" size={18} />
-            {unread > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
-                {unreadLabel}
-              </span>
-            ) : null}
-          </Link>
-          <Link
-            href="/profile"
-            aria-label="My profile"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] font-serif font-bold text-[var(--brand)]"
-          >
-            {initial}
-          </Link>
-        </span>
+        </Link>
+        <Link
+          href="/profile"
+          aria-label="My profile"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white"
+        >
+          {initial}
+        </Link>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-28 pt-6 md:px-8 lg:pb-12 lg:pt-10">

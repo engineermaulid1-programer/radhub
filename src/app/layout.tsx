@@ -1,39 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Caladea, Carlito } from "next/font/google";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 
-// Carlito: maandishi ya kawaida, vitufe na fomu
-const carlito = Carlito({
-  variable: "--font-carlito",
+// Font ya app nzima — Poppins (geometric, mviringo).
+const poppins = Poppins({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-poppins",
+  display: "swap",
 });
 
-// Caladea: vichwa vya kurasa
-const caladea = Caladea({
-  variable: "--font-caladea",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
-
-export const metadata: Metadata = {
-  title: "RADHUB",
-  description:
-    "Notes, past papers and more for radiography students in Tanzania.",
-};
-
-// Rangi ya bar ya browser kwenye simu
-export const viewport: Viewport = {
-  themeColor: "#0b4f6c",
-};
+export const metadata: Metadata = { title: "RADHUB" };
+export const viewport: Viewport = { themeColor: "#0b4f6c" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${carlito.variable} ${caladea.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${poppins.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

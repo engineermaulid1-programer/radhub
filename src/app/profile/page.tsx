@@ -4,9 +4,6 @@ import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { clearProfile, getProfile } from "@/server/session";
 
-const card =
-  "rounded-2xl bg-white shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]";
-
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -16,30 +13,53 @@ function formatDate(value: string) {
   });
 }
 
+// Log out: futa session, kisha peleka kwenye Welcome back.
 async function logoutAction() {
   "use server";
   await clearProfile();
-  redirect("/");
+  redirect("/login");
 }
 
-// Kichwa cha kila sehemu: duara dogo la icon, na jina la sehemu.
-function SectionTitle({ icon, title }: { icon: IconName; title: string }) {
+// Safu moja ya menyu: aikoni kwenye duara, kichwa + maelezo, mshale.
+function Row({
+  href,
+  icon,
+  title,
+  subtitle,
+}: {
+  href: string;
+  icon: IconName;
+  title: string;
+  subtitle: string;
+}) {
   return (
-    <h2 className="flex items-center gap-3 text-lg font-bold">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--soft)]">
-        <Icon name={icon} size={18} />
+    <Link
+      href={href}
+      className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3.5"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[var(--soft)] text-[var(--brand)]">
+        <Icon name={icon} size={20} />
       </span>
-      {title}
-    </h2>
+      <span className="min-w-0 flex-1">
+        <strong className="block text-[15px]">{title}</strong>
+        <span className="text-[12.5px] font-semibold text-[#305d70]">
+          {subtitle}
+        </span>
+      </span>
+      <span className="shrink-0 text-[#9fb3bd]">
+        <Icon name="arrow" size={18} />
+      </span>
+    </Link>
   );
 }
 
-// Taarifa moja: jina dogo juu, thamani nzito chini.
 function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl bg-[var(--soft)] px-4 py-3">
-      <dt className="text-xs">{label}</dt>
-      <dd className="mt-0.5 break-words font-bold">{value}</dd>
+      <dt className="text-xs font-semibold text-[#305d70]">{label}</dt>
+      <dd className="mt-0.5 break-words font-bold text-[var(--brand)]">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -57,130 +77,139 @@ export default async function ProfilePage() {
 
   return (
     <AppShell active="profile" fullName={profile.fullName}>
-      <h1 className="text-2xl font-bold lg:text-3xl">My profile</h1>
+      <h1 className="text-2xl font-bold lg:text-3xl">Profile</h1>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-3 lg:items-start">
-        <div className="flex flex-col gap-5">
-          {/* Kadi ya utambulisho */}
-          <section className={`${card} overflow-hidden`}>
-            <div className="h-20 bg-[var(--brand)]" />
-            <div className="px-6 pb-6">
-              <span className="-mt-10 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-[var(--accent)] font-serif text-4xl font-bold">
-                {initial}
-              </span>
-              <p className="mt-3 break-words font-serif text-2xl font-bold leading-tight">
-                {profile.fullName}
-              </p>
-              <p className="mt-1 break-all text-sm">{profile.email}</p>
-              <p className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                  {badge}
-                </span>
-                <span className="text-xs">
-                  Joined {formatDate(profile.createdAt)}
-                </span>
-              </p>
+      <div className="mt-4 flex flex-col gap-4">
+        {/* Kadi ya mtumiaji */}
+        <section className="flex items-center gap-4 rounded-2xl border border-[var(--line)] bg-white p-4">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-2xl font-bold text-[var(--brand)]">
+            {initial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <strong className="block truncate text-lg">
+              {profile.fullName}
+            </strong>
+            <span className="block truncate text-sm font-semibold text-[#305d70]">
+              {profile.email}
+            </span>
+            <span className="mt-1.5 inline-block rounded-full bg-[var(--soft)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">
+              {badge}
+            </span>
+          </div>
+        </section>
 
-              {isAdmin ? (
-                <Link
-                  href="/admin"
-                  className="mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--brand)] text-sm font-bold text-white"
-                >
-                  Admin dashboard
-                  <Icon name="arrow" size={16} />
-                </Link>
-              ) : null}
-            </div>
-          </section>
-
-          {/* Plan */}
-          <section className={`${card} p-5 lg:p-6`}>
-            <SectionTitle icon="star" title="Plan" />
-            <div className="mt-4 rounded-xl bg-[var(--soft)] px-4 py-3">
-              <p className="font-bold">
-                {profile.premium ? "Premium" : "Free plan"}
-              </p>
-              <p className="mt-0.5 text-sm">
-                {profile.premium && profile.premiumUntil
-                  ? `Active until ${formatDate(profile.premiumUntil)}.`
-                  : "Notes and past papers open here as they are added. Premium materials are coming soon."}
-              </p>
-            </div>
-          </section>
-        </div>
-
-        <div className="flex flex-col gap-5 lg:col-span-2">
-          {studyDone ? null : (
-            <Link
-              href="/setup"
-              className="flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4"
-            >
-              <span>
-                <strong className="block">Finish your profile</strong>
-                <span className="text-sm">
-                  Add your institution, level and year of study.
-                </span>
-              </span>
-              <Icon name="arrow" />
-            </Link>
-          )}
-
-          {/* Masomo */}
-          <section className={`${card} p-5 lg:p-6`}>
-            <div className="flex items-center justify-between gap-3">
-              <SectionTitle icon="book" title="Study details" />
-              <Link
-                href="/setup"
-                className="flex h-9 items-center rounded-lg border border-[var(--line)] px-3 text-sm font-bold"
-              >
-                Edit
-              </Link>
-            </div>
-            <dl className="mt-4 grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <Detail
-                  label="Institution"
-                  value={profile.institution ?? "Not set"}
-                />
-              </div>
-              <Detail label="Level" value={profile.level ?? "Not set"} />
-              <Detail label="Year of study" value={profile.year ?? "Not set"} />
-            </dl>
-          </section>
-
-          {/* Mawasiliano */}
-          <section className={`${card} p-5 lg:p-6`}>
-            <SectionTitle icon="user" title="Contact details" />
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Detail label="Email" value={profile.email} />
-              <Detail label="Phone number" value={profile.phone} />
-            </dl>
-            <p className="mt-3 text-xs">
-              You log in with your email. Your phone number is used to reach you
-              about your account.
-            </p>
-          </section>
-
-          {/* Kutoka */}
-          <section
-            className={`${card} flex flex-wrap items-center justify-between gap-3 p-5 lg:p-6`}
+        {/* Go Premium (kwa wasio na premium) */}
+        {profile.premium ? null : (
+          <Link
+            href="/premium"
+            className="flex items-center gap-3 rounded-2xl bg-[var(--brand)] p-4 text-white"
           >
-            <div>
-              <p className="font-bold">Log out</p>
-              <p className="text-sm">
-                Your account stays safe. Log in again any time.
-              </p>
-            </div>
-            <form action={logoutAction}>
-              <button
-                type="submit"
-                className="h-11 rounded-xl border border-[var(--brand)] bg-white px-6 text-sm font-bold"
-              >
-                Log out
-              </button>
-            </form>
-          </section>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <Icon name="star" size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong className="block">Go Premium</strong>
+              <span className="text-[13px] font-semibold text-white">
+                Unlock every note &amp; past paper
+              </span>
+            </span>
+            <span className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-[13px] font-bold text-[var(--brand)]">
+              Upgrade
+            </span>
+          </Link>
+        )}
+
+        {/* Maliza profaili */}
+        {studyDone ? null : (
+          <Link
+            href="/setup"
+            className="flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4 text-[var(--brand)]"
+          >
+            <span>
+              <strong className="block">Finish your profile</strong>
+              <span className="text-sm font-semibold">
+                Add your institution, level and year of study.
+              </span>
+            </span>
+            <Icon name="arrow" />
+          </Link>
+        )}
+
+        {/* Account */}
+        <p className="mt-2 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+          Account
+        </p>
+        <div className="flex flex-col gap-2.5">
+          <Row
+            href="/setup"
+            icon="book"
+            title="Study details"
+            subtitle="Institution, level and year"
+          />
+          <Row
+            href="/premium"
+            icon="star"
+            title="Subscription"
+            subtitle={profile.premium ? "Premium" : "Free plan"}
+          />
+          <Row
+            href="/notifications"
+            icon="bell"
+            title="Notifications"
+            subtitle="Updates and new materials"
+          />
+          {isAdmin ? (
+            <Row
+              href="/admin"
+              icon="paper"
+              title="Admin dashboard"
+              subtitle="Manage students and content"
+            />
+          ) : null}
         </div>
+
+        {/* Your details */}
+        <p className="mt-2 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+          Your details
+        </p>
+        <section className="rounded-2xl border border-[var(--line)] bg-white p-4">
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="col-span-2">
+              <Detail
+                label="Institution"
+                value={profile.institution ?? "Not set"}
+              />
+            </div>
+            <Detail label="Level" value={profile.level ?? "Not set"} />
+            <Detail label="Year" value={profile.year ?? "Not set"} />
+            <div className="col-span-2">
+              <Detail label="Phone number" value={profile.phone} />
+            </div>
+          </dl>
+          <p className="mt-3 text-xs font-semibold text-[#305d70]">
+            Joined {formatDate(profile.createdAt)}. You log in with your email.
+          </p>
+        </section>
+
+        {/* Log out */}
+        <form action={logoutAction} className="mt-2">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3.5 text-left"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[#fbe9e7] text-[#C0392B]">
+              <Icon name="arrow" size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <strong className="block text-[15px] text-[#C0392B]">
+                Log out
+              </strong>
+              <span className="text-[12.5px] font-semibold text-[#305d70]">
+                Your account stays safe. Log in again any time.
+              </span>
+            </span>
+          </button>
+        </form>
       </div>
     </AppShell>
   );
