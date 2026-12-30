@@ -43,7 +43,7 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-// Fremu ya app nzima. Simu: kichwa chepesi juu, tabs chini.
+// Fremu ya app nzima. Simu: tabs chini (hakuna ufito wa juu — kila page ina kichwa chake).
 // Kompyuta: menyu upande wa kushoto.
 export default async function AppShell({
   active,
@@ -56,7 +56,6 @@ export default async function AppShell({
   const isAdmin = profile?.role === "ADMIN";
   const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
 
-  // Idadi ya notifications zisizosomwa.
   let unread = 0;
   if (profile) {
     const sql = db();
@@ -142,7 +141,7 @@ export default async function AppShell({
           href="/profile"
           className="mt-4 flex shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-white/10 p-3 hover:bg-white/15"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-serif text-lg font-bold text-[var(--brand)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-lg font-bold text-[var(--brand)]">
             {initial}
           </span>
           <span className="min-w-0">
@@ -151,29 +150,6 @@ export default async function AppShell({
           </span>
         </Link>
       </aside>
-
-      {/* Simu: kichwa chepesi — notifications + profaili tu (hakuna ufito wa blue) */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-end gap-3 bg-[var(--soft)] px-5 lg:hidden">
-        <Link
-          href="/notifications"
-          aria-label="Notifications"
-          className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--brand)]"
-        >
-          <Icon name="bell" size={18} />
-          {unread > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
-              {unreadLabel}
-            </span>
-          ) : null}
-        </Link>
-        <Link
-          href="/profile"
-          aria-label="My profile"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-bold text-white"
-        >
-          {initial}
-        </Link>
-      </header>
 
       <main className="mx-auto w-full max-w-5xl px-5 pb-28 pt-6 md:px-8 lg:pb-12 lg:pt-10">
         {children}
