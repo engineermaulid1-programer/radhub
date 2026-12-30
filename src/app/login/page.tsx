@@ -2,8 +2,13 @@ import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import LoginForm from "./LoginForm";
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const error = typeof params.error === "string" ? params.error : "";
 
   return (
     <main className="flex min-h-dvh flex-col bg-white">
