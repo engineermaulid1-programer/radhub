@@ -13,16 +13,24 @@ const methods = [
   { id: "halopesa", name: "HaloPesa", logo: "/halopesa.jpg" },
 ];
 
+// Namba sahihi: 07XXXXXXXX au 06XXXXXXXX (baada ya kusafisha nafasi na +255).
+function isValidPhone(input: string): boolean {
+  const digits = input.replace(/[\s-]/g, "").replace(/^\+?255/, "0");
+  return /^0[67]\d{8}$/.test(digits);
+}
+
 export default function PaymentForm({
   defaultPhone,
 }: {
   defaultPhone?: string;
 }) {
   const [sel, setSel] = useState("mpesa");
+  const [phone, setPhone] = useState(defaultPhone ?? "");
   const current = methods.find((m) => m.id === sel) ?? methods[0];
+  const valid = isValidPhone(phone);
 
   return (
-    <form action={startPaymentAction} className="mt-4 flex flex-col gap-4">
+    <form action={startPaymentAction} className="mt-4 flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {methods.map((m) => {
           const on = m.id === sel;
@@ -56,20 +64,28 @@ export default function PaymentForm({
         })}
       </div>
 
-      <label className="flex flex-col gap-1 text-xs font-bold text-[var(--brand)]">
+      <label className="flex flex-col gap-2 text-lg font-bold text-[var(--brand)]">
         Enter your {current.name} number
         <input
           name="phone"
           inputMode="tel"
           placeholder="07XX XXX XXX"
-          defaultValue={defaultPhone}
-          className="h-12 rounded-xl border border-[var(--line)] bg-white px-3.5 text-base font-normal text-[var(--brand)] outline-none focus:border-[var(--brand)]"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className={`h-12 rounded-xl border bg-white px-3.5 text-base font-normal text-[var(--brand)] outline-none transition focus:border-[var(--brand)] ${
+            valid ? "border-[var(--brand)]" : "border-[var(--line)]"
+          }`}
         />
       </label>
 
       <button
         type="submit"
-        className="h-12 rounded-xl bg-[var(--brand)] text-sm font-bold text-white"
+        disabled={!valid}
+        className={`h-12 rounded-xl text-base font-bold transition ${
+          valid
+            ? "bg-[var(--brand)] text-white"
+            : "cursor-not-allowed bg-[var(--brand)]/15 text-[var(--brand)]/50"
+        }`}
       >
         Pay {PRICE}
       </button>
