@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { clearProfile, getProfile } from "@/server/session";
+import LogoutButton from "./LogoutButton";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-GB", {
@@ -191,25 +192,8 @@ export default async function ProfilePage() {
           </p>
         </section>
 
-        {/* Log out */}
-        <form action={logoutAction} className="mt-2">
-          <button
-            type="submit"
-            className="flex w-full items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3.5 text-left"
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[#fbe9e7] text-[#C0392B]">
-              <Icon name="arrow" size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <strong className="block text-[15px] text-[#C0392B]">
-                Log out
-              </strong>
-              <span className="text-[12.5px] font-semibold text-[#305d70]">
-                Your account stays safe. Log in again any time.
-              </span>
-            </span>
-          </button>
-        </form>
+        {/* Log out (yenye confirm sheet) */}
+        <LogoutButton action={logoutAction} />
       </div>
     </AppShell>
   );
