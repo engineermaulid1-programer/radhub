@@ -1,16 +1,16 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import AppShell from "@/components/layout/AppShell";
-import Icon from "@/components/ui/Icon";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import { getProfile } from "@/server/session";
 import PaymentForm from "./PaymentForm";
 
 const PRICE = "TZS 2,000";
 
-const benefits = [
-  "All notes, past papers and books",
-  "Every programme and year — Diploma and Degree",
-  "New materials are included as they are added",
-  "Study anything, anytime",
+const benefits: { icon: IconName; text: string }[] = [
+  { icon: "book", text: "All notes and past papers" },
+  { icon: "spark", text: "Every programme and year — Diploma & Degree" },
+  { icon: "star", text: "New materials are included as they are added" },
+  { icon: "clock", text: "Study anything, anytime" },
 ];
 
 function formatDate(value?: string) {
@@ -23,6 +23,24 @@ function formatDate(value?: string) {
   });
 }
 
+// Kichwa chepesi chenye kitufe cha kurudi.
+function Header() {
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-3 bg-white px-5">
+      <Link
+        href="/home"
+        aria-label="Back"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] text-[var(--brand)]"
+      >
+        <span className="rotate-180">
+          <Icon name="arrow" size={18} />
+        </span>
+      </Link>
+      <h1 className="text-lg font-bold">RADHUB Premium</h1>
+    </header>
+  );
+}
+
 export default async function PremiumPage({
   searchParams,
 }: {
@@ -32,92 +50,124 @@ export default async function PremiumPage({
   if (!profile) redirect("/login");
   const { status } = await searchParams;
 
-  // Tayari ni Premium: onyesha hali.
+  // Tayari ni Premium.
   if (profile.premium) {
     return (
-      <AppShell fullName={profile.fullName}>
-        <section className="relative overflow-hidden rounded-3xl bg-[var(--brand)] p-6 text-white lg:p-10">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-            Premium active
-          </span>
-          <h1 className="mt-4 text-3xl font-bold lg:text-4xl">
-            You are Premium
-          </h1>
-          <p className="mt-2 text-white">
-            Everything is unlocked — all notes, past papers and books, across
-            every programme and year.
-          </p>
-          {profile.premiumUntil ? (
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold">
-              <Icon name="clock" size={15} />
-              Active until {formatDate(profile.premiumUntil)}
+      <main className="flex min-h-dvh flex-col bg-[var(--soft)]">
+        <Header />
+        <div className="mx-auto w-full max-w-2xl px-5 pt-3">
+          <section className="rounded-3xl bg-[var(--brand)] p-6 text-white">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+              Premium active
+            </span>
+            <h2 className="mt-4 text-3xl font-bold">You are Premium</h2>
+            <p className="mt-2 text-white">
+              Everything is unlocked — all notes and past papers, across every
+              programme and year.
             </p>
-          ) : null}
-        </section>
-      </AppShell>
+            {profile.premiumUntil ? (
+              <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold">
+                <Icon name="clock" size={15} />
+                Active until {formatDate(profile.premiumUntil)}
+              </p>
+            ) : null}
+          </section>
+          <Link
+            href="/home"
+            className="mt-4 flex h-12 items-center justify-center rounded-2xl bg-[var(--brand)] font-bold text-white"
+          >
+            Back to Home
+          </Link>
+        </div>
+      </main>
     );
   }
 
   return (
-    <AppShell fullName={profile.fullName}>
-      <h1 className="text-2xl font-bold lg:text-3xl">RADHUB Premium</h1>
-      <p className="mt-1.5 text-[var(--brand)]">
-        One payment unlocks everything for 30 days.
-      </p>
+    <main className="flex min-h-dvh flex-col bg-[var(--soft)]">
+      <Header />
 
-      {status === "soon" ? (
-        <p className="mt-4 max-w-2xl rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold">
-          Mobile money payment is being connected — it will be ready very soon.
-        </p>
-      ) : null}
-      {status === "badphone" ? (
-        <p className="mt-4 max-w-2xl rounded-xl bg-[#C0392B] px-4 py-3 text-sm font-bold text-white">
-          Enter a valid phone number (07… or 06…).
-        </p>
-      ) : null}
+      <div className="mx-auto w-full max-w-2xl flex-1 px-5 pb-44 pt-2">
+        {status === "pending" ? (
+          <p className="mb-4 rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--brand)]">
+            Check your phone — enter your mobile-money PIN to approve. Premium
+            unlocks automatically once the payment is confirmed.
+          </p>
+        ) : null}
+        {status === "failed" ? (
+          <p className="mb-4 rounded-2xl bg-[#C0392B] px-4 py-3 text-sm font-bold text-white">
+            We could not start the payment. Check your number and try again.
+          </p>
+        ) : null}
+        {status === "badphone" ? (
+          <p className="mb-4 rounded-2xl bg-[#C0392B] px-4 py-3 text-sm font-bold text-white">
+            Enter a valid phone number (07… or 06…).
+          </p>
+        ) : null}
 
-      <div className="mt-5 flex max-w-2xl flex-col gap-5">
-        {/* Bei + faida */}
-        <section className="relative overflow-hidden rounded-3xl bg-[var(--brand)] p-6 text-white lg:p-8">
-          <span
-            aria-hidden="true"
-            className="absolute -right-14 -top-16 h-52 w-52 rounded-full border-[24px] border-white/10"
-          />
-          <div className="relative">
-            <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-              Premium
-            </p>
-            <p className="mt-2 flex items-end gap-2">
-              <span className="font-serif text-4xl font-bold lg:text-5xl">
-                {PRICE}
-              </span>
-              <span className="pb-1 text-white/80">/ month</span>
-            </p>
-            <ul className="mt-5 flex flex-col gap-3">
-              {benefits.map((b) => (
-                <li key={b} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-[var(--brand)]">
-                    ✓
-                  </span>
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
+        {/* Hali ya sasa */}
+        <section className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[var(--soft)] text-[var(--brand)]">
+            <Icon name="lock" size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <strong className="block">You are on the Free plan</strong>
+            <span className="text-[13px] font-semibold text-[#305d70]">
+              Choose a payment method below to unlock everything.
+            </span>
           </div>
         </section>
 
-        {/* Lipa */}
-        <section className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgb(11_79_108/0.08),0_8px_24px_rgb(11_79_108/0.06)]">
-          <h2 className="text-lg font-bold">Choose method of payment</h2>
+        {/* What you get */}
+        <p className="mt-6 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+          What you get
+        </p>
+        <div className="mt-3 flex flex-col gap-2.5">
+          {benefits.map((b) => (
+            <div
+              key={b.text}
+              className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3.5"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--soft)] text-[var(--brand)]">
+                <Icon name={b.icon} size={19} />
+              </span>
+              <span className="text-sm font-semibold">{b.text}</span>
+            </div>
+          ))}
+        </div>
 
-          <PaymentForm defaultPhone={profile.phone} />
-
-          <p className="mt-3 text-xs font-medium text-[var(--brand)]">
-            You will get a prompt on your phone. Enter your mobile-money PIN to
-            approve, and Premium unlocks automatically.
+        {/* Kifurushi */}
+        <div className="mt-6 flex items-center justify-between px-1">
+          <p className="text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+            Your plan
           </p>
-        </section>
+          <span className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--brand)]">
+            This month
+          </span>
+        </div>
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-[var(--brand)] bg-white p-4">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[var(--brand)]">
+            <span className="h-3 w-3 rounded-full bg-[var(--brand)]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <strong className="block">1 month</strong>
+            <span className="text-[13px] font-semibold text-[#305d70]">
+              Everything included · 30 days
+            </span>
+          </div>
+          <span className="text-lg font-bold text-[var(--brand)]">{PRICE}</span>
+        </div>
+
+        {/* Njia za malipo + namba (pay bar iko ndani ya fomu) */}
+        <div className="mt-6">
+          <PaymentForm defaultPhone={profile.phone} />
+        </div>
+
+        <p className="mt-4 text-center text-xs font-semibold text-[#305d70]">
+          You will get a prompt on your phone. Enter your mobile-money PIN to
+          approve, and Premium unlocks automatically.
+        </p>
       </div>
-    </AppShell>
+    </main>
   );
 }

@@ -30,14 +30,17 @@ export default function PaymentForm({
   const valid = isValidPhone(phone);
 
   return (
-    <form action={startPaymentAction} className="mt-4 flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <form action={startPaymentAction}>
+      <p className="px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+        Choose method of payment
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {methods.map((m) => {
           const on = m.id === sel;
           return (
             <label
               key={m.id}
-              className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border bg-white p-3 text-center transition ${
+              className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border bg-white p-3 text-center transition ${
                 on
                   ? "border-[var(--brand)] ring-2 ring-[var(--brand)]"
                   : "border-[var(--line)]"
@@ -64,7 +67,7 @@ export default function PaymentForm({
         })}
       </div>
 
-      <label className="flex flex-col gap-2 text-lg font-bold text-[var(--brand)]">
+      <label className="mt-5 flex flex-col gap-2 text-lg font-bold text-[var(--brand)]">
         Enter your {current.name} number
         <input
           name="phone"
@@ -72,23 +75,32 @@ export default function PaymentForm({
           placeholder="07XX XXX XXX"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          className={`h-12 rounded-xl border bg-white px-3.5 text-base font-normal text-[var(--brand)] outline-none transition focus:border-[var(--brand)] ${
+          className={`h-14 rounded-2xl border bg-white px-4 text-base font-normal text-[var(--brand)] outline-none transition focus:border-[var(--brand)] ${
             valid ? "border-[var(--brand)]" : "border-[var(--line)]"
           }`}
         />
       </label>
 
-      <button
-        type="submit"
-        disabled={!valid}
-        className={`h-12 rounded-xl text-base font-bold transition ${
-          valid
-            ? "bg-[var(--brand)] text-white"
-            : "cursor-not-allowed bg-[var(--brand)]/15 text-[var(--brand)]/50"
-        }`}
-      >
-        Pay {PRICE}
-      </button>
+      {/* Pay bar inayonata chini */}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
+        <div className="mx-auto flex max-w-2xl items-center gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#305d70]">1 month</p>
+            <p className="text-lg font-bold text-[var(--brand)]">{PRICE}</p>
+          </div>
+          <button
+            type="submit"
+            disabled={!valid}
+            className={`ml-auto flex h-13 flex-1 items-center justify-center rounded-2xl text-base font-bold transition ${
+              valid
+                ? "bg-[var(--brand)] text-white"
+                : "cursor-not-allowed bg-[var(--soft)] text-[#305d70]"
+            }`}
+          >
+            Pay now
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
