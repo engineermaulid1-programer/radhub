@@ -9,7 +9,6 @@ import HomeSearch from "./HomeSearch";
 
 const TZ = "Africa/Dar_es_Salaam";
 
-// Salamu kulingana na saa ya Tanzania.
 function greetingFor(now: Date) {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {
@@ -23,20 +22,23 @@ function greetingFor(now: Date) {
   return "Good evening";
 }
 
-// Tarehe kama "TUESDAY, 30 DECEMBER".
-function dateLabel(now: Date) {
-  const part = (opt: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-GB", { ...opt, timeZone: TZ }).format(now);
-  return `${part({ weekday: "long" })}, ${part({ day: "numeric" })} ${part({ month: "long" })}`.toUpperCase();
+// Tarehe fupi kama "Wed, 30 Dec".
+function shortDate(now: Date) {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: TZ,
+  }).format(now);
 }
 
-// "Today" / "Yesterday" / "N days ago".
 function since(value: string) {
-  const days = Math.floor((Date.now() - new Date(value).getTime()) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 30) return `${Math.floor(days / 7)} week${days < 14 ? "" : "s"} ago`;
+  const mins = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
+  if (mins < 60) return `${Math.max(mins, 1)}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
@@ -44,149 +46,163 @@ function since(value: string) {
   }).format(new Date(value));
 }
 
-type NewsRow = { id: string; title: string; created_at: string };
+// Rangi ya tile ya Explore (teal / amber kwa zamu) — rangi zetu tatu tu.
+const tints = [
+  { card: "bg-[var(--soft)]", chip: "bg-[var(--brand)] text-white" },
+  {
+    card: "bg-[rgb(244_163_64_/_0.14)]",
+    chip: "bg-[var(--accent)] text-[var(--brand)]",
+  },
+];
+
+type NewsRow = {
+  id: string;
+  title: string;
+  created_at: string;
+  media_url: string | null;
+  link: string | null;
+};
 
 export default async function HomePage() {
   const profile = await getProfile();
-  if (!profile) redirect("/register");
+  if (!profile) redirect("/login");
 
   const now = new Date();
   const firstName = profile.fullName.split(" ")[0];
   const initial = profile.fullName.charAt(0).toUpperCase();
-  const profileDone = Boolean(
-    profile.institution && profile.level && profile.year,
-  );
 
-  // Habari mpya (announcements) — tatu za mwisho.
   const sql = db();
+
+  const [u] = await sql`
+    SELECT count(*)::int AS unread
+    FROM announcements
+    WHERE created_at > COALESCE(
+      (SELECT notifications_seen_at FROM users WHERE id = ${profile.id}::uuid),
+      to_timestamp(0)
+    )
+  `;
+  const unread = Number(u?.unread ?? 0);
+  const unreadLabel = unread > 9 ? "9+" : String(unread);
+
   const news = (await sql`
-    SELECT id, title, created_at
+    SELECT id, title, created_at, media_url, link
     FROM announcements
     ORDER BY created_at DESC
-    LIMIT 3
+    LIMIT 6
   `) as NewsRow[];
 
   return (
     <AppShell active="home" fullName={profile.fullName}>
-      {/* Hero: tarehe + salamu + search */}
-      <section className="rounded-3xl bg-[var(--brand)] p-6 text-white">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#bcd6df]">
-              {dateLabel(now)}
-            </p>
-            <p className="mt-2 text-[15px] font-semibold text-[#dfeef3]">
-              {greetingFor(now)},
-            </p>
-            <h1 className="text-2xl font-bold leading-tight lg:text-3xl">
-              {firstName}
-            </h1>
+      {/* HERO: avatar + salamu + bell + tarehe + search */}
+      <section className="-mx-5 -mt-6 rounded-b-[28px] bg-[var(--brand)] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+1.5rem)] text-white md:-mx-8 md:px-8 md:pb-7 md:pt-7 lg:-mt-10">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 text-lg font-bold">
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-[#cfe6ee]">
+                {greetingFor(now)}
+              </p>
+              <p className="truncate text-xl font-bold leading-tight">
+                {firstName}
+              </p>
+            </div>
           </div>
-          <span className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-xl font-bold">
-            {initial}
-          </span>
+          <Link
+            href="/notifications"
+            aria-label="Notifications"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15"
+          >
+            <Icon name="bell" size={19} />
+            {unread > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#C0392B] px-1 text-[10px] font-bold text-white">
+                {unreadLabel}
+              </span>
+            ) : null}
+          </Link>
         </div>
+
+        <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[13px] font-semibold">
+          <Icon name="clock" size={14} />
+          {shortDate(now)}
+        </span>
+
         <HomeSearch />
       </section>
 
-      {/* Maliza profaili (kama haijakamilika) */}
-      {profileDone ? null : (
-        <Link
-          href="/setup"
-          className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-[var(--accent)] px-5 py-4 text-[var(--brand)]"
-        >
-          <span>
-            <strong className="block">Finish your profile</strong>
-            <span className="text-sm font-semibold">
-              Add your institution, level and year of study.
-            </span>
-          </span>
-          <Icon name="arrow" />
-        </Link>
-      )}
-
-      {/* Go Premium (kwa wasio na premium) */}
-      {profile.premium ? null : (
-        <Link
-          href="/premium"
-          className="mt-4 flex items-center gap-3 rounded-2xl bg-[var(--accent)] p-4 text-[var(--brand)]"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)]/15">
-            <Icon name="star" size={22} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <strong className="block">Go Premium</strong>
-            <span className="text-[13px] font-semibold">
-              Unlock every note &amp; past paper — TZS 2,000/mo
-            </span>
-          </span>
-          <span className="shrink-0 rounded-xl bg-white px-4 py-2.5 text-[13px] font-bold">
-            Upgrade
-          </span>
-        </Link>
-      )}
-
-      {/* Box nne */}
+      {/* EXPLORE */}
       <p className="mt-6 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
         Explore
       </p>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        {features.map((feature) => (
-          <Link
-            key={feature.slug}
-            href={feature.href}
-            className="relative flex min-h-[118px] flex-col rounded-2xl border border-[var(--line)] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/30"
-          >
-            {feature.comingSoon ? (
-              <span className="absolute right-3.5 top-3.5 rounded-full bg-[var(--soft)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--brand)]">
-                SOON
+        {features.map((feature, i) => {
+          const tint = tints[i % 2];
+          return (
+            <Link
+              key={feature.slug}
+              href={feature.href}
+              className={`relative flex min-h-[132px] flex-col rounded-2xl p-4 ${tint.card}`}
+            >
+              <div className="flex items-start justify-between">
+                <span
+                  className={`flex h-12 w-12 items-center justify-center rounded-[14px] ${tint.chip}`}
+                >
+                  <Icon name={feature.icon} size={23} />
+                </span>
+                <span className="text-[#305d70]">
+                  <Icon name="arrow" size={18} />
+                </span>
+              </div>
+              <strong className="mt-auto pt-3 text-base">{feature.name}</strong>
+              <span className="mt-0.5 text-[12.5px] font-semibold text-[#305d70]">
+                {feature.comingSoon ? "Coming soon" : feature.description}
               </span>
-            ) : null}
-            <span className="flex h-11 w-11 items-center justify-center rounded-[13px] bg-[var(--soft)] text-[var(--brand)]">
-              <Icon name={feature.icon} size={23} />
-            </span>
-            <strong className="mt-auto pt-3 text-base">{feature.name}</strong>
-            <span className="mt-1 text-[12.5px] font-semibold text-[#305d70]">
-              {feature.description}
-            </span>
-          </Link>
-        ))}
+            </Link>
+          );
+        })}
       </div>
 
-      {/* What's new (announcements) */}
+      {/* LATEST NEWS (announcements) */}
       {news.length > 0 ? (
-        <section className="mt-6">
+        <section className="mt-7">
           <div className="flex items-center justify-between px-1">
-            <p className="text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
-              What&apos;s new
-            </p>
+            <h2 className="text-lg font-bold">Latest news</h2>
             <Link href="/notifications" className="text-[13px] font-bold">
               See all
             </Link>
           </div>
-          <ul className="mt-3 flex flex-col gap-2.5">
+          <div className="-mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:px-0">
             {news.map((item) => (
-              <li key={item.id}>
-                <Link
-                  href="/notifications"
-                  className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3.5"
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-[var(--soft)] text-[var(--brand)]">
-                    <Icon name="bell" size={20} />
+              <Link
+                key={item.id}
+                href="/notifications"
+                className="flex w-[280px] shrink-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white"
+              >
+                <div className="relative h-[150px] bg-[var(--brand)]">
+                  {item.media_url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={item.media_url}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--brand)]">
+                    New
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <strong className="line-clamp-2 text-sm leading-snug">
-                      {item.title}
-                    </strong>
-                    <span className="mt-0.5 block text-[12.5px] font-semibold text-[#305d70]">
-                      {since(item.created_at)}
-                    </span>
+                </div>
+                <div className="p-3.5">
+                  <strong className="line-clamp-2 text-sm leading-snug">
+                    {item.title}
+                  </strong>
+                  <span className="mt-1.5 block text-[12px] font-semibold text-[#305d70]">
+                    {since(item.created_at)}
                   </span>
-                  <Icon name="arrow" size={18} />
-                </Link>
-              </li>
+                </div>
+              </Link>
             ))}
-          </ul>
+          </div>
         </section>
       ) : null}
     </AppShell>
