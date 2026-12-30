@@ -5,30 +5,20 @@ import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
 
 export type Tab =
-  "home" | "academics" | "opportunities" | "equipment" | "profile" | "admin";
+  | "home"
+  | "academics"
+  | "connect"
+  | "opportunities"
+  | "equipment"
+  | "profile"
+  | "admin";
 
 type NavItem = { id: Tab; label: string; href: string; icon: IconName };
 
 const tabs: NavItem[] = [
   { id: "home", label: "Home", href: "/home", icon: "home" },
-  {
-    id: "academics",
-    label: "Academics",
-    href: "/academics",
-    icon: "book",
-  },
-  {
-    id: "opportunities",
-    label: "Opportunities",
-    href: "/soon?name=opportunities",
-    icon: "briefcase",
-  },
-  {
-    id: "equipment",
-    label: "Equipment",
-    href: "/soon?name=equipment",
-    icon: "scan",
-  },
+  { id: "academics", label: "Academics", href: "/academics", icon: "book" },
+  { id: "connect", label: "Connect", href: "/connect", icon: "connect" },
   { id: "profile", label: "Profile", href: "/profile", icon: "user" },
 ];
 
@@ -43,8 +33,7 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-// Fremu ya app nzima. Simu: tabs chini (hakuna ufito wa juu — kila page ina kichwa chake).
-// Kompyuta: menyu upande wa kushoto.
+// Fremu ya app nzima. Simu: floating nav chini. Kompyuta: menyu upande wa kushoto.
 export default async function AppShell({
   active,
   fullName,
@@ -56,6 +45,7 @@ export default async function AppShell({
   const isAdmin = profile?.role === "ADMIN";
   const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
 
+  // Idadi ya notifications zisizosomwa.
   let unread = 0;
   if (profile) {
     const sql = db();
@@ -141,7 +131,7 @@ export default async function AppShell({
           href="/profile"
           className="mt-4 flex shrink-0 items-center gap-3 rounded-xl border border-white/10 bg-white/10 p-3 hover:bg-white/15"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-lg font-bold text-[var(--brand)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] font-serif text-lg font-bold text-[var(--brand)]">
             {initial}
           </span>
           <span className="min-w-0">
@@ -155,25 +145,32 @@ export default async function AppShell({
         {children}
       </main>
 
-      {/* Simu: tabs za chini */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-[var(--line)] bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            aria-current={tab.id === active ? "page" : undefined}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[11px] font-bold"
-          >
-            <span
-              className={`flex h-8 w-12 items-center justify-center rounded-full ${
-                tab.id === active ? "bg-[var(--accent)]" : ""
-              }`}
-            >
-              <Icon name={tab.icon} />
-            </span>
-            <span className="max-w-full truncate">{tab.label}</span>
-          </Link>
-        ))}
+      {/* Simu: floating nav ya chini (mtindo wa TU Chat) */}
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] lg:hidden">
+        <div className="flex w-full max-w-md items-center justify-between gap-1 rounded-[22px] border border-[var(--line)] bg-white px-2.5 py-2.5 shadow-[0_10px_30px_rgba(11,79,108,0.12)]">
+          {tabs.map((tab) =>
+            tab.id === active ? (
+              <Link
+                key={tab.id}
+                href={tab.href}
+                aria-current="page"
+                className="flex items-center gap-2 rounded-[15px] bg-[var(--brand)] px-4 py-2.5 text-[13px] font-bold text-white"
+              >
+                <Icon name={tab.icon} />
+                {tab.label}
+              </Link>
+            ) : (
+              <Link
+                key={tab.id}
+                href={tab.href}
+                className="flex flex-col items-center gap-1 px-3 py-1 text-[11px] font-bold text-[#305d70]"
+              >
+                <Icon name={tab.icon} />
+                <span>{tab.label}</span>
+              </Link>
+            ),
+          )}
+        </div>
       </nav>
     </div>
   );

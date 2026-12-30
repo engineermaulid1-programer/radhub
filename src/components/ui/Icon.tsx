@@ -16,6 +16,8 @@ const paths = {
   library: "M5 4h4v16H5zM11 4h4v16h-4zM16.6 6l3.4.8-3 14.6-3.4-.8z",
   trash: "M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13",
   bell: "M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0",
+  connect:
+    "M9 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3.5 20a5.5 5.5 0 0 1 11 0M17 9.6a2.3 2.3 0 1 0 0-4.6M16.8 13.6c2.2.1 3.7 1.8 3.7 4",
 };
 
 export type IconName = keyof typeof paths;
