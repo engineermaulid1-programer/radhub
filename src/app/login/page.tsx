@@ -7,8 +7,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const params = await searchParams;
-  const error = typeof params.error === "string" ? params.error : "";
+  const { error, reset } = await searchParams;
 
   return (
     <main className="flex min-h-dvh flex-col bg-white">
@@ -24,6 +23,12 @@ export default async function LoginPage({
 
       <div className="flex-1">
         <div className="mx-auto -mt-6 w-full max-w-md rounded-t-3xl bg-white px-6 pb-10 pt-7">
+          {reset === "1" ? (
+            <p className="mb-4 rounded-xl bg-[var(--soft)] px-4 py-3 text-sm font-semibold text-[var(--brand)]">
+              Your password has been changed. Log in with your new password.
+            </p>
+          ) : null}
+
           {error ? (
             <p
               role="alert"
@@ -35,7 +40,13 @@ export default async function LoginPage({
 
           <LoginForm />
 
-          <p className="mt-6 text-center text-[15px] font-semibold text-[var(--brand)]">
+          <p className="mt-4 text-center text-[15px] font-semibold text-[var(--brand)]">
+            <Link href="/forgot" className="font-bold">
+              Forgot password?
+            </Link>
+          </p>
+
+          <p className="mt-4 text-center text-[15px] font-semibold text-[var(--brand)]">
             New to RADHUB?{" "}
             <Link href="/register" className="font-bold">
               Create an account
