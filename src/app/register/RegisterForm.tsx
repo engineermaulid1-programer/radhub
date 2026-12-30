@@ -1,72 +1,82 @@
 "use client";
 
-import { useActionState } from "react";
-import Field from "@/components/ui/Field";
-import SubmitButton from "@/components/ui/SubmitButton";
-import { registerAction, type RegisterState } from "./actions";
+import { useState } from "react";
+import { useFormStatus } from "react-dom";
+import { loginAction } from "./actions";
 
-const empty: RegisterState = {
-  errors: {},
-  values: { fullName: "", email: "", phone: "" },
-};
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      className="h-14 w-full rounded-2xl bg-[var(--brand)] text-base font-bold text-white disabled:opacity-60"
+    >
+      {pending ? "Logging in…" : "Log in"}
+    </button>
+  );
+}
 
-// Fomu ya kujisajili. Kosa linaonekana chini ya kisanduku chake,
-// na alichokwisha andika mtumiaji kinabaki.
-export default function RegisterForm() {
-  const [state, formAction] = useActionState(registerAction, empty);
-  const { errors, values } = state;
+// Fomu ya kuingia: email + password (yenye jicho la kuonyesha/kuficha).
+export default function LoginForm() {
+  const [show, setShow] = useState(false);
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4" noValidate>
-      <Field
-        label="Full name"
-        name="fullName"
-        placeholder="Your full name"
-        autoComplete="name"
-        defaultValue={values.fullName}
-        error={errors.fullName}
-      />
-      <Field
-        label="Email"
-        name="email"
-        type="email"
-        placeholder="name@gmail.com"
-        autoComplete="email"
-        hint="You will use this email to log in."
-        defaultValue={values.email}
-        error={errors.email}
-      />
-      <Field
-        label="Phone number"
-        name="phone"
-        type="tel"
-        placeholder="07XX XXX XXX"
-        autoComplete="tel"
-        defaultValue={values.phone}
-        error={errors.phone}
-      />
-      <Field
-        label="Password"
-        name="password"
-        type="password"
-        hint="At least 8 characters"
-        autoComplete="new-password"
-        error={errors.password}
-      />
-
-      <div>
-        <label className="flex items-start gap-3 text-sm leading-snug">
-          <input type="checkbox" name="agree" className="mt-0.5 h-5 w-5" />I
-          agree to the terms and the privacy notice.
-        </label>
-        {errors.agree ? (
-          <p role="alert" className="mt-1.5 text-sm font-bold text-[#C0392B]">
-            {errors.agree}
-          </p>
-        ) : null}
+    <form action={loginAction} className="flex flex-col gap-3.5">
+      <div className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-4 focus-within:border-[var(--brand)]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b4f6c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+        </svg>
+        <input
+          name="email"
+          type="email"
+          placeholder="Email or phone number"
+          autoComplete="username"
+          aria-label="Email or phone number"
+          className="min-w-0 flex-1 bg-transparent text-base font-medium text-[var(--brand)] outline-none placeholder:font-normal placeholder:text-[#6a8696]"
+        />
       </div>
 
-      <SubmitButton label="Create account" pendingLabel="Creating account..." />
+      <div className="flex h-14 items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--soft)] px-4 focus-within:border-[var(--brand)]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b4f6c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <input
+          name="password"
+          type={show ? "text" : "password"}
+          placeholder="Password"
+          autoComplete="current-password"
+          aria-label="Password"
+          className="min-w-0 flex-1 bg-transparent text-base font-medium text-[var(--brand)] outline-none placeholder:font-normal placeholder:text-[#6a8696]"
+        />
+        <button
+          type="button"
+          onClick={() => setShow((s) => !s)}
+          aria-label={show ? "Hide password" : "Show password"}
+          className="shrink-0 text-[#6a8696]"
+        >
+          {show ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 3l18 18M10.6 10.6a3 3 0 0 0 4 4M9.9 5.1A9 9 0 0 1 21 12a9.7 9.7 0 0 1-2.3 3M6.1 6.1A9.7 9.7 0 0 0 3 12a9 9 0 0 0 11 7" />
+            </svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+        </button>
+      </div>
+
+      <div className="mt-1">
+        <SubmitButton />
+      </div>
+      <p className="text-center text-sm font-semibold text-[var(--brand)]">
+        You stay signed in on this device.
+      </p>
     </form>
   );
 }

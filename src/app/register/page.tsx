@@ -2,29 +2,31 @@ import Link from "next/link";
 import Logo from "@/components/ui/Logo";
 import RegisterForm from "./RegisterForm";
 
+// Ukurasa wa kujisajili — muonekano: kichwa cha teal, karatasi nyeupe.
 export default function RegisterPage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-8 pt-5">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="flex h-11 items-center font-bold">
-          &lsaquo; Back
-        </Link>
-        <Logo />
-      </header>
-
-      <div className="mt-6">
-        <h1 className="text-3xl font-bold">Create your account</h1>
-        <p className="mt-1.5">It takes less than a minute.</p>
+    <main className="flex min-h-dvh flex-col bg-white">
+      <div className="bg-[var(--brand)] px-6 pb-12 pt-6 text-white">
+        <div className="mx-auto w-full max-w-md">
+          <Logo />
+          <h1 className="mt-6 text-3xl font-bold">Create account</h1>
+          <p className="mt-2 text-[15px] text-white">
+            Join RADHUB — it only takes a minute
+          </p>
+        </div>
       </div>
 
-      <RegisterForm />
-
-      <p className="mt-auto pt-8 text-center">
-        Already have an account?{" "}
-        <Link href="/login" className="font-bold underline">
-          Log in
-        </Link>
-      </p>
+      <div className="flex-1">
+        <div className="mx-auto -mt-6 w-full max-w-md rounded-t-3xl bg-white px-6 pb-10 pt-7">
+          <RegisterForm />
+          <p className="mt-6 text-center text-[15px] font-semibold text-[var(--brand)]">
+            Already have an account?{" "}
+            <Link href="/login" className="font-bold">
+              Log in
+            </Link>
+          </p>
+        </div>
+      </div>
     </main>
   );
 }
