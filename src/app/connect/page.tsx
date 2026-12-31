@@ -11,6 +11,8 @@ import JoinForm from "./JoinForm";
 type Mine = {
   whatsapp: string;
   instagram: string | null;
+  linkedin: string | null;
+  twitter: string | null;
   bio: string | null;
   visible: boolean;
 };
@@ -21,6 +23,8 @@ type Peer = {
   year: string | null;
   whatsapp: string;
   instagram: string | null;
+  linkedin: string | null;
+  twitter: string | null;
   bio: string | null;
 };
 
@@ -29,6 +33,113 @@ const steps = [
   "See radiography students from every college and university.",
   "Message them on WhatsApp to share ideas.",
 ];
+
+// Kadi moja ya mwanafunzi — inatumika kwa wengine na kwa preview yako.
+function ProfileCard({
+  name,
+  institution,
+  level,
+  year,
+  bio,
+  whatsapp,
+  instagram,
+  linkedin,
+  twitter,
+  self,
+}: {
+  name: string;
+  institution: string | null;
+  level: string | null;
+  year: string | null;
+  bio: string | null;
+  whatsapp: string;
+  instagram: string | null;
+  linkedin: string | null;
+  twitter: string | null;
+  self?: boolean;
+}) {
+  const social =
+    "inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--line)] bg-white px-3 text-[13px] font-bold text-[var(--brand)]";
+  return (
+    <article
+      className={`rounded-2xl border bg-white p-4 ${
+        self ? "border-[var(--brand)]" : "border-[var(--line)]"
+      }`}
+    >
+      <div className="flex items-center gap-3">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xl font-bold text-[var(--brand)]">
+          {name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <strong className="truncate text-base">{name}</strong>
+            {self ? (
+              <span className="shrink-0 rounded-full bg-[var(--soft)] px-2 py-0.5 text-[10.5px] font-bold uppercase text-[var(--brand)]">
+                You
+              </span>
+            ) : null}
+          </div>
+          {institution ? (
+            <div className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[#305d70]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 10 12 5 2 10l10 5 10-5Z" />
+                <path d="M6 12v5c0 1 2.7 2 6 2s6-1 6-2v-5" />
+              </svg>
+              <span className="truncate">{institution}</span>
+            </div>
+          ) : null}
+          {level || year ? (
+            <span className="mt-1.5 inline-block rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--brand)]">
+              {[level, year].filter(Boolean).join(" · ")}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {bio ? <p className="mt-3 text-sm text-[var(--brand)]">{bio}</p> : null}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <a
+          href={`https://wa.me/${toWaNumber(whatsapp)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--brand)] px-3.5 text-[13px] font-bold text-white"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+            <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2z" />
+          </svg>
+          WhatsApp
+        </a>
+        {instagram ? (
+          <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener noreferrer" className={social}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+            </svg>
+            @{instagram}
+          </a>
+        ) : null}
+        {linkedin ? (
+          <a href={`https://linkedin.com/in/${linkedin}`} target="_blank" rel="noopener noreferrer" className={social} aria-label="LinkedIn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3.5 9h3v11.5h-3zM9 9h2.9v1.6h.04c.4-.76 1.4-1.6 2.9-1.6 3.1 0 3.67 2 3.67 4.7v6.8h-3v-6c0-1.43-.03-3.27-2-3.27-2 0-2.3 1.56-2.3 3.17v6.1H9z" />
+            </svg>
+            LinkedIn
+          </a>
+        ) : null}
+        {twitter ? (
+          <a href={`https://x.com/${twitter}`} target="_blank" rel="noopener noreferrer" className={social}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.9 2H22l-7.3 8.3L23 22h-6.8l-5.3-6.9L4.8 22H1.7l7.8-8.9L1 2h6.9l4.8 6.3L18.9 2Zm-1.2 18h1.9L7.4 4H5.4z" />
+            </svg>
+            @{twitter}
+          </a>
+        ) : null}
+      </div>
+    </article>
+  );
+}
 
 export default async function ConnectPage({
   searchParams,
@@ -42,7 +153,7 @@ export default async function ConnectPage({
 
   const sql = db();
   const mineRows = (await sql`
-    SELECT whatsapp, instagram, bio, visible
+    SELECT whatsapp, instagram, linkedin, twitter, bio, visible
     FROM connect_profiles WHERE user_id = ${profile.id}
   `) as Mine[];
   const mine = mineRows[0];
@@ -128,6 +239,8 @@ export default async function ConnectPage({
             <JoinForm
               whatsapp={mine?.whatsapp}
               instagram={mine?.instagram ?? undefined}
+              linkedin={mine?.linkedin ?? undefined}
+              twitter={mine?.twitter ?? undefined}
               bio={mine?.bio ?? undefined}
               editing={hasProfile}
             />
@@ -146,16 +259,14 @@ export default async function ConnectPage({
 
   // -------- Hali C: Directory (amejiunga) --------
   const peers = (await sql`
-    SELECT u.full_name, u.institution, u.level, u.year, c.whatsapp, c.instagram, c.bio
+    SELECT u.full_name, u.institution, u.level, u.year,
+           c.whatsapp, c.instagram, c.linkedin, c.twitter, c.bio
     FROM connect_profiles c
     JOIN users u ON u.id = c.user_id
     WHERE c.visible = true AND c.user_id <> ${profile.id}
     ORDER BY c.updated_at DESC
     LIMIT 200
   `) as Peer[];
-
-  const chip =
-    "rounded-full bg-[var(--soft)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--brand)]";
 
   return (
     <AppShell active="connect" fullName={profile.fullName}>
@@ -206,6 +317,28 @@ export default async function ConnectPage({
         </section>
       )}
 
+      {mine.visible ? (
+        <>
+          <p className="mt-6 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
+            How others see you
+          </p>
+          <div className="mt-3">
+            <ProfileCard
+              name={profile.fullName}
+              institution={profile.institution ?? null}
+              level={profile.level ?? null}
+              year={profile.year ?? null}
+              bio={mine.bio}
+              whatsapp={mine.whatsapp}
+              instagram={mine.instagram}
+              linkedin={mine.linkedin}
+              twitter={mine.twitter}
+              self
+            />
+          </div>
+        </>
+      ) : null}
+
       <p className="mt-6 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
         Students {peers.length > 0 ? `(${peers.length})` : ""}
       </p>
@@ -218,67 +351,18 @@ export default async function ConnectPage({
       ) : (
         <div className="mt-3 flex flex-col gap-3">
           {peers.map((peer, i) => (
-            <article
+            <ProfileCard
               key={i}
-              className="rounded-2xl border border-[var(--line)] bg-white p-4"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xl font-bold text-[var(--brand)]">
-                  {peer.full_name.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-base">
-                    {peer.full_name}
-                  </strong>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {peer.institution ? (
-                      <span className={chip}>{peer.institution}</span>
-                    ) : null}
-                    {peer.level || peer.year ? (
-                      <span className={chip}>
-                        {[peer.level, peer.year].filter(Boolean).join(" · ")}
-                      </span>
-                    ) : null}
-                    {!peer.institution && !peer.level && !peer.year ? (
-                      <span className={chip}>Radiography student</span>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-
-              {peer.bio ? (
-                <p className="mt-3 text-sm text-[var(--brand)]">{peer.bio}</p>
-              ) : null}
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href={`https://wa.me/${toWaNumber(peer.whatsapp)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
-                    <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.1-1.3A10 10 0 1 0 12 2z" />
-                  </svg>
-                  WhatsApp
-                </a>
-                {peer.instagram ? (
-                  <a
-                    href={`https://instagram.com/${peer.instagram}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-4 text-sm font-bold text-[var(--brand)]"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="5" />
-                      <circle cx="12" cy="12" r="4" />
-                      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
-                    </svg>
-                    @{peer.instagram}
-                  </a>
-                ) : null}
-              </div>
-            </article>
+              name={peer.full_name}
+              institution={peer.institution}
+              level={peer.level}
+              year={peer.year}
+              bio={peer.bio}
+              whatsapp={peer.whatsapp}
+              instagram={peer.instagram}
+              linkedin={peer.linkedin}
+              twitter={peer.twitter}
+            />
           ))}
         </div>
       )}

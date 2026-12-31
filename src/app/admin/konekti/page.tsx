@@ -15,6 +15,8 @@ type Member = {
   year: string | null;
   whatsapp: string;
   instagram: string | null;
+  linkedin: string | null;
+  twitter: string | null;
   bio: string | null;
   visible: boolean;
   created_at: string;
@@ -27,7 +29,6 @@ async function requireAdmin() {
   return profile;
 }
 
-// Geuza hali ya Konekti: free kwa wote (testing)  <->  premium only.
 async function toggleKonektiFreeAction() {
   "use server";
   await requireAdmin();
@@ -42,7 +43,6 @@ async function toggleKonektiFreeAction() {
   revalidatePath("/connect");
 }
 
-// Admin: ficha au onyesha mwanafunzi.
 async function adminSetVisibilityAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -58,7 +58,6 @@ async function adminSetVisibilityAction(formData: FormData) {
   revalidatePath("/connect");
 }
 
-// Admin: ondoa kabisa profaili ya Konekti ya mtu (account yake inabaki).
 async function adminRemoveAction(formData: FormData) {
   "use server";
   await requireAdmin();
@@ -83,7 +82,7 @@ export default async function AdminKonektiPage() {
   const sql = db();
   const members = (await sql`
     SELECT u.id, u.full_name, u.institution, u.level, u.year,
-           c.whatsapp, c.instagram, c.bio, c.visible, c.created_at
+           c.whatsapp, c.instagram, c.linkedin, c.twitter, c.bio, c.visible, c.created_at
     FROM connect_profiles c
     JOIN users u ON u.id = c.user_id
     ORDER BY c.created_at DESC
@@ -101,7 +100,6 @@ export default async function AdminKonektiPage() {
         Manage access and members.
       </p>
 
-      {/* Access toggle */}
       <section className="mt-5 rounded-2xl border border-[var(--line)] bg-white p-5">
         <div className="flex items-center gap-3">
           <span
@@ -138,7 +136,6 @@ export default async function AdminKonektiPage() {
         </form>
       </section>
 
-      {/* Stats */}
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-[var(--line)] bg-white p-4">
           <p className="text-2xl font-bold text-[var(--brand)]">{members.length}</p>
@@ -154,7 +151,6 @@ export default async function AdminKonektiPage() {
         </div>
       </div>
 
-      {/* Members */}
       <p className="mt-6 px-1 text-xs font-bold uppercase tracking-[0.07em] text-[#305d70]">
         Members
       </p>
@@ -216,6 +212,26 @@ export default async function AdminKonektiPage() {
                     className={chip}
                   >
                     @{m.instagram}
+                  </a>
+                ) : null}
+                {m.linkedin ? (
+                  <a
+                    href={`https://linkedin.com/in/${m.linkedin}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={chip}
+                  >
+                    LinkedIn
+                  </a>
+                ) : null}
+                {m.twitter ? (
+                  <a
+                    href={`https://x.com/${m.twitter}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={chip}
+                  >
+                    @{m.twitter}
                   </a>
                 ) : null}
               </div>
