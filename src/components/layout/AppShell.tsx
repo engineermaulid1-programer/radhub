@@ -34,7 +34,7 @@ type AppShellProps = {
   children: React.ReactNode;
 };
 
-// Fremu ya app nzima. Simu: floating nav chini. Kompyuta: menyu upande wa kushoto.
+// Fremu ya app nzima. Simu: nav ya chini kwenye Home tu. Kompyuta: menyu ya kushoto.
 export default async function AppShell({
   active,
   fullName,
@@ -140,36 +140,56 @@ export default async function AppShell({
         </Link>
       </aside>
 
-      <main className="mx-auto w-full max-w-5xl px-5 pb-28 pt-6 md:px-8 lg:pb-12 lg:pt-10">
+      <main
+        className={`mx-auto w-full max-w-5xl px-5 pt-6 md:px-8 lg:pb-12 lg:pt-10 ${
+          active === "home" ? "pb-28" : "pb-10"
+        }`}
+      >
+        {/* Simu: mshale wa kurudi Home kwenye page zisizo Home */}
+        {active !== "home" ? (
+          <Link
+            href="/home"
+            aria-label="Home"
+            className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--brand)] lg:hidden"
+          >
+            <span className="rotate-180">
+              <Icon name="arrow" size={18} />
+            </span>
+          </Link>
+        ) : null}
+
         {children}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] lg:hidden">
-        <div className="flex w-full max-w-md items-center justify-between gap-1 rounded-[22px] border border-[var(--line)] bg-white px-2.5 py-2.5 shadow-[0_10px_30px_rgba(11,79,108,0.12)]">
-          {tabs.map((tab) =>
-            tab.id === active ? (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                aria-current="page"
-                className="flex items-center gap-2 rounded-[15px] bg-[var(--brand)] px-4 py-2.5 text-[13px] font-bold text-white"
-              >
-                <Icon name={tab.icon} />
-                {tab.label}
-              </Link>
-            ) : (
-              <Link
-                key={tab.id}
-                href={tab.href}
-                className="flex flex-col items-center gap-1 px-3 py-1 text-[11px] font-bold text-[#305d70]"
-              >
-                <Icon name={tab.icon} />
-                <span>{tab.label}</span>
-              </Link>
-            ),
-          )}
-        </div>
-      </nav>
+      {/* Simu: floating nav ya chini — kwenye Home tu */}
+      {active === "home" ? (
+        <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] lg:hidden">
+          <div className="flex w-full max-w-md items-center justify-between gap-1 rounded-[22px] border border-[var(--line)] bg-white px-2.5 py-2.5 shadow-[0_10px_30px_rgba(11,79,108,0.12)]">
+            {tabs.map((tab) =>
+              tab.id === active ? (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  aria-current="page"
+                  className="flex items-center gap-2 rounded-[15px] bg-[var(--brand)] px-4 py-2.5 text-[13px] font-bold text-white"
+                >
+                  <Icon name={tab.icon} />
+                  {tab.label}
+                </Link>
+              ) : (
+                <Link
+                  key={tab.id}
+                  href={tab.href}
+                  className="flex flex-col items-center gap-1 px-3 py-1 text-[11px] font-bold text-[#305d70]"
+                >
+                  <Icon name={tab.icon} />
+                  <span>{tab.label}</span>
+                </Link>
+              ),
+            )}
+          </div>
+        </nav>
+      ) : null}
     </div>
   );
 }
