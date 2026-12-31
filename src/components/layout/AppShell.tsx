@@ -145,19 +145,6 @@ export default async function AppShell({
           active === "home" ? "pb-28" : "pb-10"
         }`}
       >
-        {/* Simu: mshale wa kurudi Home kwenye page zisizo Home */}
-        {active !== "home" ? (
-          <Link
-            href="/home"
-            aria-label="Home"
-            className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--brand)] lg:hidden"
-          >
-            <span className="rotate-180">
-              <Icon name="arrow" size={18} />
-            </span>
-          </Link>
-        ) : null}
-
         {children}
       </main>
 
