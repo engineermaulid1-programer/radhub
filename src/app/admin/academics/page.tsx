@@ -19,8 +19,9 @@ const pill = "flex h-9 items-center rounded-full px-4 text-sm font-bold";
 const kinds = [
   { id: "notes", label: "Notes" },
   { id: "past_paper", label: "Past papers" },
+  { id: "quiz", label: "Quiz" },
+  { id: "mock", label: "Mock exam" },
 ];
-
 async function requireAdmin() {
   const profile = await getProfile();
   if (!profile) redirect("/login");

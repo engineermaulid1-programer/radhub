@@ -29,12 +29,12 @@ export const features: Feature[] = [
     comingSoon: false,
   },
   {
-    slug: "equipment",
-    name: "Equipment",
-    description: "Learn the machines, shop study tools",
-    href: "/soon?name=equipment",
-    icon: "scan",
-    comingSoon: true,
+    slug: "quiz",
+    name: "Quiz & Mock",
+    description: "Test yourself with quizzes and mock exams",
+    href: "/quiz",
+    icon: "quiz",
+    comingSoon: false,
   },
   {
     slug: "opportunities",

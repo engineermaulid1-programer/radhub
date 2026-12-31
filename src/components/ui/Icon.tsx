@@ -18,6 +18,7 @@ const paths = {
   bell: "M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0",
   connect:
     "M9 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3.5 20a5.5 5.5 0 0 1 11 0M17 9.6a2.3 2.3 0 1 0 0-4.6M16.8 13.6c2.2.1 3.7 1.8 3.7 4",
+  quiz: "M9 4h6v2H9zM7 5H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M8.5 13l2 2 4-4",
 };
 
 export type IconName = keyof typeof paths;
