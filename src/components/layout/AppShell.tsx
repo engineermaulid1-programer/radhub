@@ -18,13 +18,14 @@ type NavItem = { id: Tab; label: string; href: string; icon: IconName };
 const tabs: NavItem[] = [
   { id: "home", label: "Home", href: "/home", icon: "home" },
   { id: "academics", label: "Academics", href: "/academics", icon: "book" },
-  { id: "connect", label: "Connect", href: "/connect", icon: "connect" },
+  { id: "connect", label: "Konekti", href: "/connect", icon: "connect" },
   { id: "profile", label: "Profile", href: "/profile", icon: "user" },
 ];
 
 const adminItems: NavItem[] = [
   { id: "admin", label: "Admin dashboard", href: "/admin", icon: "paper" },
   { id: "admin", label: "Academics content", href: "/admin/academics", icon: "book" },
+  { id: "admin", label: "Konekti", href: "/admin/konekti", icon: "connect" },
 ];
 
 type AppShellProps = {
@@ -45,7 +46,6 @@ export default async function AppShell({
   const isAdmin = profile?.role === "ADMIN";
   const badge = isAdmin ? "Admin" : profile?.premium ? "Premium" : "Free plan";
 
-  // Idadi ya notifications zisizosomwa.
   let unread = 0;
   if (profile) {
     const sql = db();
@@ -79,7 +79,6 @@ export default async function AppShell({
 
   return (
     <div className="min-h-dvh bg-[var(--soft)] lg:pl-64">
-      {/* Kompyuta: menyu ya kushoto */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-[var(--brand)] px-3 py-5 text-white lg:flex">
         <Link href="/home" className="shrink-0 px-2 pb-5">
           <Logo large />
@@ -145,7 +144,6 @@ export default async function AppShell({
         {children}
       </main>
 
-      {/* Simu: floating nav ya chini (mtindo wa TU Chat) */}
       <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] lg:hidden">
         <div className="flex w-full max-w-md items-center justify-between gap-1 rounded-[22px] border border-[var(--line)] bg-white px-2.5 py-2.5 shadow-[0_10px_30px_rgba(11,79,108,0.12)]">
           {tabs.map((tab) =>

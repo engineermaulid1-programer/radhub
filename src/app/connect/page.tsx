@@ -5,6 +5,7 @@ import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
 import { toWaNumber } from "@/server/connect";
+import { konektiFree } from "@/server/settings";
 import { hideConnectAction } from "./actions";
 import JoinForm from "./JoinForm";
 
@@ -45,11 +46,12 @@ export default async function ConnectPage({
   if (!profile) redirect("/login");
   const { edit, error } = await searchParams;
 
-  // Hali 1: si Premium — eleza wazi jinsi inavyofanya kazi, kisha Go Premium.
-  if (!profile.premium) {
+  const free = await konektiFree();
+
+  if (!profile.premium && !free) {
     return (
       <AppShell active="connect" fullName={profile.fullName}>
-        <h1 className="text-2xl font-bold lg:text-3xl">Connect</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">Konekti</h1>
 
         <section className="mt-4 rounded-3xl bg-[var(--brand)] p-6 text-white">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
@@ -59,7 +61,7 @@ export default async function ConnectPage({
             Meet students from other colleges
           </h2>
           <p className="mt-2 text-white">
-            Connect lets radiography students across Tanzania find each other and
+            Konekti lets radiography students across Tanzania find each other and
             share ideas.
           </p>
         </section>
@@ -85,7 +87,7 @@ export default async function ConnectPage({
 
         <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--soft)] p-4 text-center">
           <p className="text-sm font-semibold text-[#305d70]">
-            Connect is part of Premium.
+            Konekti is part of Premium.
           </p>
           <Link
             href="/premium"
@@ -106,12 +108,11 @@ export default async function ConnectPage({
   const mine = mineRows[0];
   const joined = Boolean(mine && mine.visible);
 
-  // Hali 2: hajajiunga (au kajificha), au anahariri — onyesha fomu.
   if (!joined || edit === "1") {
     return (
       <AppShell active="connect" fullName={profile.fullName}>
         <h1 className="text-2xl font-bold lg:text-3xl">
-          {joined ? "Edit your Connect profile" : "Join Connect"}
+          {joined ? "Edit your Konekti profile" : "Join Konekti"}
         </h1>
         <div className="mx-auto mt-4 flex max-w-lg flex-col gap-4">
           <section className="flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-white p-4">
@@ -155,7 +156,6 @@ export default async function ConnectPage({
     );
   }
 
-  // Hali 3: amejiunga — onyesha orodha ya wengine.
   const peers = (await sql`
     SELECT u.full_name, u.institution, u.level, u.year, c.whatsapp, c.instagram, c.bio
     FROM connect_profiles c
@@ -168,7 +168,7 @@ export default async function ConnectPage({
   return (
     <AppShell active="connect" fullName={profile.fullName}>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold lg:text-3xl">Connect</h1>
+        <h1 className="text-2xl font-bold lg:text-3xl">Konekti</h1>
         <Link
           href="/connect?edit=1"
           className="shrink-0 rounded-full bg-[var(--soft)] px-4 py-2 text-sm font-bold text-[var(--brand)]"
@@ -182,7 +182,7 @@ export default async function ConnectPage({
           <Icon name="connect" size={20} />
         </span>
         <p className="min-w-0 flex-1 text-sm font-semibold">
-          You&apos;re visible on Connect. Other students can reach you.
+          You&apos;re visible on Konekti. Other students can reach you.
         </p>
         <form action={hideConnectAction}>
           <button
@@ -200,7 +200,8 @@ export default async function ConnectPage({
 
       {peers.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-[var(--line)] bg-white px-4 py-6 text-center text-sm font-semibold text-[#305d70]">
-          No other students yet. Check back soon — you&apos;re one of the first!
+          No students have joined yet. Check back soon — you&apos;re one of the
+          first!
         </p>
       ) : (
         <div className="mt-3 flex flex-col gap-2.5">

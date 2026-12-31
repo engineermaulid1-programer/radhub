@@ -17,7 +17,6 @@ function SubmitButton({ label }: { label: string }) {
   );
 }
 
-// Fomu ya kujiunga / kuhariri Connect: WhatsApp (lazima) + Instagram + bio (hiari).
 export default function JoinForm({
   whatsapp,
   instagram,
@@ -80,7 +79,7 @@ export default function JoinForm({
         />
       </label>
 
-      <SubmitButton label={editing ? "Save changes" : "Join Connect"} />
+      <SubmitButton label={editing ? "Save changes" : "Join Konekti"} />
     </form>
   );
 }
