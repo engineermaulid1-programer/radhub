@@ -1,12 +1,11 @@
+// ✅ RADHUB module page — src/app/academics/module/[id]/page.tsx
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
-import { isExternal, signedUrl } from "@/server/storage";
 import { ntaLevel } from "@/lib/programs";
-
 type M = {
   id: string;
   kind: string;
@@ -14,12 +13,10 @@ type M = {
   url: string | null;
   is_premium: boolean | null;
 };
-
 const tabs: { id: string; db: string; label: string; icon: IconName }[] = [
   { id: "notes", db: "notes", label: "Notes", icon: "book" },
   { id: "past-papers", db: "past_paper", label: "Past papers", icon: "paper" },
 ];
-
 // Kundi la past paper kutoka kwenye Title.
 function paperGroup(title: string) {
   const t = title.toLowerCase();
@@ -27,7 +24,6 @@ function paperGroup(title: string) {
   if (/cat|continuous/.test(t)) return "Continuous Assessment (CATs)";
   return "Other papers";
 }
-
 export default async function ModulePage({
   params,
   searchParams,
@@ -39,36 +35,20 @@ export default async function ModulePage({
   if (!profile) redirect("/login");
   const { id } = await params;
   const sp = await searchParams;
-
   const sql = db();
   const [subject] = await sql`
     SELECT id, name, level, year FROM subjects WHERE id = ${id}::uuid
   `;
   if (!subject) redirect("/academics");
-
   const rows = (await sql`
     SELECT id, kind, title, url, is_premium
     FROM materials WHERE subject_id = ${id}::uuid
     ORDER BY title DESC
   `) as M[];
-
   const count = (k: string) => rows.filter((r) => r.kind === k).length;
   const wanted = typeof sp.tab === "string" ? sp.tab : "";
   const activeTab = tabs.find((t) => t.id === wanted) ?? tabs[1];
   const items = rows.filter((r) => r.kind === activeTab.db);
-
-  // Signed URLs kwa zisizofungwa.
-  const open: Record<string, string> = {};
-  await Promise.all(
-    items
-      .filter((m) => m.url && !(m.is_premium && !profile.premium))
-      .map(async (m) => {
-        open[m.id] = isExternal(m.url as string)
-          ? (m.url as string)
-          : ((await signedUrl(m.url as string)) ?? "#");
-      }),
-  );
-
   // Panga past papers katika makundi.
   const groups: Record<string, M[]> = {};
   if (activeTab.id === "past-papers") {
@@ -82,10 +62,8 @@ export default async function ModulePage({
     "Final / Semester exams",
     "Other papers",
   ].filter((g) => groups[g]?.length);
-
   const nta = ntaLevel(subject.level, subject.year ?? "");
   const backHref = `/academics?level=${encodeURIComponent(subject.level)}&year=${encodeURIComponent(subject.year ?? "")}`;
-
   const card = (m: M) => {
     const locked = Boolean(m.is_premium) && !profile.premium;
     const inner = (
@@ -124,7 +102,7 @@ export default async function ModulePage({
     ) : (
       <a
         key={m.id}
-        href={open[m.id] ?? "#"}
+        href={`/m/${m.id}`}
         target="_blank"
         rel="noopener noreferrer"
         className={cls}
@@ -133,7 +111,6 @@ export default async function ModulePage({
       </a>
     );
   };
-
   return (
     <AppShell active="academics" fullName={profile.fullName}>
       <Link
@@ -153,7 +130,6 @@ export default async function ModulePage({
       <p className="mt-1.5 font-semibold text-[#305d70]">
         {subject.level} · {subject.year ?? "All years"}
       </p>
-
       {/* Tabu */}
       <div className="mt-5 flex flex-wrap gap-2">
         {tabs.map((t) => {
@@ -182,7 +158,6 @@ export default async function ModulePage({
           );
         })}
       </div>
-
       {/* Maudhui ya tabu */}
       <div className="mt-5">
         {items.length === 0 ? (

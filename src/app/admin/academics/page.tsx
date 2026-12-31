@@ -1,3 +1,4 @@
+// ✅ RADHUB admin-academics page — src/app/admin/academics/page.tsx
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -5,7 +6,7 @@ import AppShell from "@/components/layout/AppShell";
 import Icon from "@/components/ui/Icon";
 import { db } from "@/server/db";
 import { getProfile } from "@/server/session";
-import { isExternal, signedUrl, uploadPdf } from "@/server/storage";
+import { isExternal, uploadPdf } from "@/server/storage";
 import { levels, allYears, isLevel } from "@/lib/programs";
 
 const card =
@@ -213,20 +214,6 @@ export default async function AdminAcademicsPage({
   const activeMaterials = selected
     ? selected.items.filter((m) => m.kind === mtab)
     : [];
-
-  // Link za kufungua materials za somo lililochaguliwa pekee.
-  const openLinks: Record<string, string> = {};
-  if (selected) {
-    await Promise.all(
-      selected.items
-        .filter((m) => m.url)
-        .map(async (m) => {
-          openLinks[m.material_id as string] = isExternal(m.url as string)
-            ? (m.url as string)
-            : ((await signedUrl(m.url as string)) ?? "#");
-        }),
-    );
-  }
 
   return (
     <AppShell active="admin" fullName={profile.fullName}>
@@ -527,7 +514,7 @@ export default async function AdminAcademicsPage({
                 </form>
               </section>
 
-              {/* Materials: Notes na Past papers kila kimoja na tabu yake */}
+              {/* Materials: Notes na Past papers kila kimoja na sehemu yake */}
               <section className={`${card} p-5`}>
                 <h3 className="font-bold">
                   Materials ({selected.items.length})
@@ -599,7 +586,7 @@ export default async function AdminAcademicsPage({
                           </button>
                         </form>
                         <a
-                          href={openLinks[m.material_id ?? ""] ?? "#"}
+                          href={`/m/${m.material_id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs font-bold underline"
