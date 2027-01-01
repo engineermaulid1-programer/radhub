@@ -22,6 +22,7 @@ const kinds = [
   { id: "quiz", label: "Quiz" },
   { id: "mock", label: "Mock exam" },
 ];
+
 async function requireAdmin() {
   const profile = await getProfile();
   if (!profile) redirect("/login");
@@ -171,7 +172,9 @@ export default async function AdminAcademicsPage({
   const profile = await requireAdmin();
   const params = await searchParams;
   const wanted = typeof params.s === "string" ? params.s : "";
-  const mtab = params.mtab === "past_paper" ? "past_paper" : "notes";
+  const mtab = kinds.some((k) => k.id === params.mtab)
+    ? (params.mtab as string)
+    : "notes";
 
   const sql = db();
   const rows = (await sql`
@@ -515,13 +518,13 @@ export default async function AdminAcademicsPage({
                 </form>
               </section>
 
-              {/* Materials: Notes na Past papers kila kimoja na sehemu yake */}
+              {/* Materials: kila type na sehemu yake */}
               <section className={`${card} p-5`}>
                 <h3 className="font-bold">
                   Materials ({selected.items.length})
                 </h3>
-                {/* Tabu: Notes / Past papers */}
-                <div className="mt-3 flex gap-2">
+                {/* Tabu: Notes / Past papers / Quiz / Mock */}
+                <div className="mt-3 flex flex-wrap gap-2">
                   {kinds.map((k) => {
                     const n = selected.items.filter(
                       (m) => m.kind === k.id,
@@ -552,8 +555,11 @@ export default async function AdminAcademicsPage({
 
                 {activeMaterials.length === 0 ? (
                   <p className="mt-3 text-sm text-[var(--brand)]/60">
-                    No {mtab === "notes" ? "notes" : "past papers"} yet for this
-                    subject.
+                    No{" "}
+                    {(
+                      kinds.find((k) => k.id === mtab)?.label ?? "materials"
+                    ).toLowerCase()}{" "}
+                    yet for this subject.
                   </p>
                 ) : (
                   <ul className="mt-3 flex max-h-[24rem] flex-col gap-2 overflow-y-auto pr-1">
