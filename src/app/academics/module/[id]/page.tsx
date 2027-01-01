@@ -78,7 +78,9 @@ export default async function ModulePage({
           <Icon name={activeTab.icon} size={19} />
         </span>
         <span className="min-w-0 flex-1">
-          <strong className="block truncate text-sm">{m.title}</strong>
+          <strong className="line-clamp-2 break-words text-sm leading-snug">
+            {m.title}
+          </strong>
           <span className="text-xs font-semibold text-[#305d70]">PDF</span>
         </span>
         {locked ? (
@@ -94,7 +96,7 @@ export default async function ModulePage({
       </>
     );
     const cls =
-      "flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40";
+      "flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-3 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40";
     return locked ? (
       <Link key={m.id} href="/premium" className={cls}>
         {inner}

@@ -59,7 +59,9 @@ export default async function QuizPage() {
           <Icon name={icon} size={19} />
         </span>
         <span className="min-w-0 flex-1">
-          <strong className="block truncate text-sm">{m.title}</strong>
+          <strong className="line-clamp-2 break-words text-sm leading-snug">
+            {m.title}
+          </strong>
           <span className="text-xs font-semibold text-[#305d70]">
             {tag} · PDF
           </span>
@@ -77,7 +79,7 @@ export default async function QuizPage() {
       </>
     );
     const cls =
-      "flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white p-3 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40";
+      "flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-[var(--line)] bg-white p-3 transition hover:-translate-y-0.5 hover:border-[var(--brand)]/40";
     return locked ? (
       <Link key={m.id} href="/premium" className={cls}>
         {inner}
@@ -96,7 +98,7 @@ export default async function QuizPage() {
   };
 
   return (
-    <AppShell active="home" fullName={profile.fullName}>
+    <AppShell active="academics" fullName={profile.fullName}>
       {/* HERO */}
       <section className="-mx-5 -mt-6 rounded-b-[28px] bg-[var(--brand)] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+1.5rem)] text-white md:-mx-8 md:px-8 md:pb-7 md:pt-7 lg:-mt-10">
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
