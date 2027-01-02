@@ -1,8 +1,10 @@
+// ✅ RADHUB premium page — src/app/premium/page.tsx
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { getProfile } from "@/server/session";
 import PaymentForm from "./PaymentForm";
+import PaymentPending from "./PaymentPending";
 
 const PRICE = "TZS 2,000";
 
@@ -48,7 +50,9 @@ export default async function PremiumPage({
 }) {
   const profile = await getProfile();
   if (!profile) redirect("/login");
-  const { status } = await searchParams;
+  const sp = await searchParams;
+  const status = typeof sp.status === "string" ? sp.status : undefined;
+  const ref = typeof sp.ref === "string" ? sp.ref : undefined;
 
   // Tayari ni Premium.
   if (profile.premium) {
@@ -88,11 +92,8 @@ export default async function PremiumPage({
       <Header />
 
       <div className="mx-auto w-full max-w-2xl flex-1 px-5 pb-44 pt-2">
-        {status === "pending" ? (
-          <p className="mb-4 rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--brand)]">
-            Check your phone — enter your mobile-money PIN to approve. Premium
-            unlocks automatically once the payment is confirmed.
-          </p>
+        {status === "pending" && ref ? (
+          <PaymentPending reference={ref} />
         ) : null}
         {status === "failed" ? (
           <p className="mb-4 rounded-2xl bg-[#C0392B] px-4 py-3 text-sm font-bold text-white">
